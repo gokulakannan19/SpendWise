@@ -1,0 +1,32 @@
+import {
+  Briefcase,
+  Bus,
+  ChartColumn,
+  Coins,
+  Film,
+  Heart,
+  House,
+  Lightbulb,
+  ShoppingBag,
+  ShoppingCart,
+  Tag,
+  Utensils,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+
+export const icons: Record<string, LucideIcon> = {
+  Tag,
+  Utensils,
+  Cart: ShoppingCart,
+  Bus,
+  House,
+  Lightbulb,
+  Bag: ShoppingBag,
+  Heart,
+  Film,
+  Wallet,
+  Briefcase,
+  Chart: ChartColumn,
+  Coins,
+}

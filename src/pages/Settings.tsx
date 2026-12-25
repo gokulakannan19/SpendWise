@@ -1,41 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import {
-  Briefcase,
-  Bus,
-  ChartColumn,
-  Coins,
-  Film,
-  Heart,
-  House,
-  Lightbulb,
-  Pencil,
-  Plus,
-  ShoppingBag,
-  ShoppingCart,
-  Tag,
-  Trash2,
-  Utensils,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react'
+import { Pencil, Plus, Tag, Trash2 } from 'lucide-react'
+import { icons } from '../constants/categoryIcons'
 import { createCategory, deleteCategory, getCategories, updateCategory } from '../services/categories'
 import type { Category, TransactionType } from '../types/database'
-
-const icons: Record<string, LucideIcon> = {
-  Tag,
-  Utensils,
-  Cart: ShoppingCart,
-  Bus,
-  House,
-  Lightbulb,
-  Bag: ShoppingBag,
-  Heart,
-  Film,
-  Wallet,
-  Briefcase,
-  Chart: ChartColumn,
-  Coins,
-}
 
 interface Editor {
   type: TransactionType

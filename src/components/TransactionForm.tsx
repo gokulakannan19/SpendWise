@@ -1,20 +1,26 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { getCategories } from '../services/categories'
-import { createTransaction } from '../services/transactions'
-import type { Category, TransactionType } from '../types/database'
-
-const paymentMethods = ['UPI', 'Cash', 'Debit Card', 'Credit Card', 'Bank Transfer', 'Other']
+import { createTransaction, displayDate, paymentMethods, updateTransaction } from '../services/transactions'
+import type { Category, Transaction, TransactionType } from '../types/database'
 
 interface TransactionFormProps {
   userId: string
   initialType: TransactionType
+  transaction?: Transaction
   onClose: () => void
   onSaved: (type: TransactionType) => void
 }
 
-export default function TransactionForm({ userId, initialType, onClose, onSaved }: TransactionFormProps) {
+export default function TransactionForm({
+  userId,
+  initialType,
+  transaction,
+  onClose,
+  onSaved,
+}: TransactionFormProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [type, setType] = useState(initialType)
+  const [categoryId, setCategoryId] = useState(transaction?.category_id ?? '')
   const [categories, setCategories] = useState<Category[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
@@ -43,14 +49,16 @@ export default function TransactionForm({ userId, initialType, onClose, onSaved 
     setSaving(true)
     setError('')
     try {
-      await createTransaction({
+      const input = {
         type,
         amount: String(form.get('amount') ?? ''),
-        category: matching.find((item) => item.id === form.get('category')),
+        category: matching.find((item) => item.id === categoryId),
         description: String(form.get('description') ?? ''),
         date: String(form.get('date') ?? ''),
         paymentMethod: String(form.get('paymentMethod') ?? ''),
-      })
+      }
+      if (transaction) await updateTransaction(transaction.id, input)
+      else await createTransaction(input)
       onSaved(type)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not save the transaction.')
@@ -66,7 +74,7 @@ export default function TransactionForm({ userId, initialType, onClose, onSaved 
       className="panel m-auto max-h-[90dvh] w-full max-w-md overflow-y-auto p-5 text-inherit shadow-lg backdrop:bg-slate-950/50 sm:p-6"
     >
       <h2 id="transaction-title" className="text-xl font-bold">
-        Add transaction
+        {transaction ? 'Edit transaction' : 'Add transaction'}
       </h2>
       <form onSubmit={save} className="transaction-form mt-5">
         <fieldset disabled={saving} className="min-w-0 space-y-4">
@@ -76,6 +84,7 @@ export default function TransactionForm({ userId, initialType, onClose, onSaved 
               value={type}
               onChange={(event) => {
                 setType(event.target.value === 'income' ? 'income' : 'expense')
+                setCategoryId('')
                 setError('')
               }}
             >
@@ -85,11 +94,23 @@ export default function TransactionForm({ userId, initialType, onClose, onSaved 
           </label>
           <label>
             Amount (INR)
-            <input name="amount" inputMode="decimal" placeholder="0.00" required />
+            <input
+              name="amount"
+              inputMode="decimal"
+              placeholder="0.00"
+              required
+              defaultValue={transaction?.amount}
+            />
           </label>
           <label>
             Category
-            <select key={type} name="category" required disabled={!matching.length} defaultValue="">
+            <select
+              name="category"
+              required
+              disabled={!matching.length}
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+            >
               <option value="">Select a category</option>
               {matching.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -107,7 +128,7 @@ export default function TransactionForm({ userId, initialType, onClose, onSaved 
           {categories && !matching.length && <p role="status">Add an {type} category in Settings first.</p>}
           <label>
             Description (optional)
-            <input name="description" />
+            <input name="description" defaultValue={transaction?.description ?? ''} />
           </label>
           <label>
             Transaction date (DD/MM/YYYY)
@@ -115,12 +136,16 @@ export default function TransactionForm({ userId, initialType, onClose, onSaved 
               name="date"
               required
               placeholder="DD/MM/YYYY"
-              defaultValue={new Date().toLocaleDateString('en-GB')}
+              defaultValue={
+                transaction
+                  ? displayDate(transaction.transaction_date)
+                  : new Date().toLocaleDateString('en-GB')
+              }
             />
           </label>
           <label>
             Payment method (optional)
-            <select name="paymentMethod">
+            <select name="paymentMethod" defaultValue={transaction?.payment_method ?? ''}>
               <option value="">Not specified</option>
               {paymentMethods.map((method) => (
                 <option key={method}>{method}</option>

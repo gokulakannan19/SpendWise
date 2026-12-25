@@ -2,8 +2,8 @@
 
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
-and dark themes. Settings manages categories in Supabase. Transactions,
-Budgets, Analytics and Goals are placeholders. The dashboard still uses
+and dark themes. Settings manages categories in Supabase. Budgets,
+Analytics and Goals are placeholders. The dashboard still uses
 sample data. Offline PWA support is not implemented yet.
 
 ## Getting started
@@ -93,8 +93,16 @@ transactions or budgets must be unlinked before deletion.
 Use **Add Expense** or **Add Income** on the dashboard. Select a matching
 category, enter a positive INR amount (up to 9,999,999,999.99) and check the
 local date in `DD/MM/YYYY` format. The form saves to Supabase using the
-signed-in account and a `YYYY-MM-DD` date. Verify the row in the Supabase
-Table Editor: dashboard totals and recent transactions still use sample data.
+signed-in account and a `YYYY-MM-DD` date. Verify the row on the Transactions
+page: dashboard totals and recent transactions still use sample data.
+
+## Transaction history
+
+Open **Transactions** to view, edit or delete saved records. Description
+search, type, category, inclusive date range and payment method filters run
+in Supabase before sorting and fetching 20 rows per page. Changing a filter
+or sort returns to page one. **Clear Filters** restores newest-first order.
+Editing uses the same validation as adding. Deletion requires confirmation.
 
 ## Structure and routing
 
@@ -105,7 +113,8 @@ Table Editor: dashboard totals and recent transactions still use sample data.
 - `src/dashboardData.ts` provides sample transactions and calculates totals.
   Savings are part of the available balance.
 - `src/components/TransactionForm.tsx` is the shared income and expense modal.
-- `src/services/transactions.ts` validates and inserts transactions.
+- `src/pages/Transactions.tsx` displays transaction history and filters.
+- `src/services/transactions.ts` validates, queries and changes transactions.
 - `src/pages.ts` defines the other routes, labels, icons, and descriptions.
 - `src/index.css` imports Tailwind CSS and defines shared styles.
 
