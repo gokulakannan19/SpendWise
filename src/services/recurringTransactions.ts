@@ -52,6 +52,28 @@ export async function createRecurringTransaction(input: RecurringInput) {
   if (error) throw transactionError(error.code)
 }
 
+export async function recordRecurringTransaction(item: RecurringTransaction) {
+  const { data, error } = await supabase.rpc('record_recurring_transaction', {
+    p_id: item.id,
+    p_scheduled_date: item.next_run_date,
+    p_details: {
+      type: item.type,
+      amount: item.amount,
+      description: item.description,
+      category_id: item.category_id,
+      frequency: item.frequency,
+      start_date: item.start_date,
+      end_date: item.end_date,
+    },
+  })
+  if (error?.code === 'P0002') {
+    throw new Error('This schedule changed, was already recorded or is unavailable. Refresh and check history.')
+  }
+  if (error?.code === '22008') throw new Error('The scheduled date is after the end date.')
+  if (error) throw transactionError(error.code)
+  if (!data) throw new Error('Could not confirm recording. Check transaction history before retrying.')
+}
+
 async function updateDefinition(id: string, userId: string, values: Partial<RecurringTransaction>) {
   const { data, error } = await supabase
     .from('recurring_transactions')
@@ -60,6 +82,7 @@ async function updateDefinition(id: string, userId: string, values: Partial<Recu
     .eq('id', id)
     .select('id')
     .single()
+  if (error?.code === '23514') throw new Error('Choose a next run date after the last recorded date.')
   if (error) throw transactionError(error.code)
   if (data?.id !== id) throw new Error('Could not confirm the recurring transaction update.')
 }

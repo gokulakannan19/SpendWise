@@ -10,6 +10,7 @@ const Settings = lazy(() => import('./pages/Settings'))
 const Transactions = lazy(() => import('./pages/Transactions'))
 const Budgets = lazy(() => import('./pages/Budgets'))
 const Analytics = lazy(() => import('./pages/Analytics'))
+const Goals = lazy(() => import('./pages/Goals'))
 const navigation = [{ path: '/', title: 'Dashboard', icon: LayoutDashboard }, ...sections, settings]
 
 function prefersDarkMode() {
@@ -271,24 +272,14 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
                 </Suspense>
               }
             />
-            {sections
-              .filter((section) => section.path === '/goals')
-              .map(({ path, title, icon: Icon, color, description }) => (
-                <Route
-                  key={path}
-                  path={path}
-                  element={
-                    <>
-                      <h1 className="text-2xl font-bold">{title}</h1>
-                      <section className="panel mt-6 px-5 py-16 text-center">
-                        <Icon className={`mx-auto size-14 rounded-2xl p-3 ${color}`} />
-                        <h2 className="mt-5 text-lg font-semibold">Coming soon</h2>
-                        <p className="mt-2 text-slate-600 dark:text-slate-400">{description}</p>
-                      </section>
-                    </>
-                  }
-                />
-              ))}
+            <Route
+              path="/goals"
+              element={
+                <Suspense fallback={<p role="status">Loading goals...</p>}>
+                  <Goals />
+                </Suspense>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

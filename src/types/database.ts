@@ -40,6 +40,7 @@ export interface RecurringTransaction extends UserRow {
   start_date: string
   end_date: string | null
   next_run_date: string
+  last_recorded_date: string | null
   is_active: boolean
 }
 
@@ -48,4 +49,11 @@ export interface SavingsGoal extends UserRow {
   target_amount: number
   current_amount: number
   target_date: string | null
+}
+
+export interface SavingsContribution extends UserRow {
+  goal_id: string
+  amount: number
+  note: string | null
+  contribution_date: string
 }

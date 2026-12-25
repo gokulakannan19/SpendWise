@@ -2,8 +2,8 @@
 
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
-and dark themes. Settings manages categories in Supabase. Goals is still a
-placeholder. Offline PWA support is not implemented yet.
+and dark themes. Settings manages categories in Supabase. Goals tracks savings
+deposits and withdrawals. Offline PWA support is not implemented yet.
 
 ## Getting started
 
@@ -55,13 +55,17 @@ shows; database authorization requires Row Level Security policies.
 
 ## Database setup
 
-Use Supabase PostgreSQL 15 or newer. In a new development project, run the
-[migration](supabase/migrations/20261225000000_create_spendwise_tables.sql)
-once in the SQL Editor. Alternatively, with the Supabase CLI linked to the
+Use Supabase PostgreSQL 15 or newer. Review the migrations before applying
+them in the SQL Editor. For a new project, run the
+[initial migration](supabase/migrations/20261225000000_create_spendwise_tables.sql)
+then the [savings migration](supabase/migrations/20261225010000_create_savings_contributions.sql)
+and the [manual recording migration](supabase/migrations/20261225020000_record_recurring_transaction.sql).
+For an existing project, review and run only missing migrations in order.
+Alternatively, with the Supabase CLI linked to the
 intended project, review `supabase db push --dry-run` before `supabase db push`.
 Use one method, not both.
 
-The five tables use authenticated owner-only policies. Transactions and
+The six tables use authenticated owner-only policies. Transactions and
 recurring transactions must match their category's owner and type. Budgets
 use a null category for the monthly total or an expense category for a
 category limit. PostgreSQL generates the budget's `category_type`; omit
@@ -69,7 +73,7 @@ it from writes. [Row interfaces](src/types/database.ts) describe query results.
 
 To verify RLS, run the entire [SQL test](supabase/tests/spendwise.sql) as
 `postgres` in the SQL Editor of a **disposable development project** after
-applying the migration. It creates two temporary users, switches to the
+applying all migrations. It creates two temporary users, switches to the
 `authenticated` role, checks visibility, writes and constraints, then rolls
 back. Success means the script finishes without an exception. A plain query
 as `postgres` does not test RLS because the role can bypass it.
@@ -107,6 +111,25 @@ limits. Progress turns amber at 80% and red at 100%. Only the bar stops at
 100%; the percentage and remaining balance show overspending. The dashboard
 and Budgets page share the selected month and overall limit.
 
+## Savings goals
+
+In **Goals**, create a goal with a positive INR target and optional date
+(`DD/MM/YYYY`). Enter a positive amount for **Add money** or **Withdraw**.
+**History** lists deposits and withdrawals by contribution date, newest
+first. Savings can exceed the target. Deleting a goal also deletes its history.
+
+The savings migration records each existing positive `current_amount` as
+one **Opening balance** deposit dated on the migration day, before enabling
+the trigger. It leaves goal balances unchanged and creates no entry for zero.
+Compare balances and contribution sums in a development copy before rollout.
+
+Clients can edit goal details but cannot write balances directly or edit
+individual contributions. A composite foreign key ties each entry to its
+owner's goal. An insert trigger adds the signed amount to the goal in the
+same transaction. PostgreSQL serializes concurrent changes to that goal and
+rolls back both writes on overdraft or numeric overflow. A form retry reuses
+the same contribution ID so a repeated submission cannot credit it twice.
+
 ## Dashboard
 
 Use the month picker or arrows to review income, expenses, balance, spending by category
@@ -114,7 +137,9 @@ and the five latest transactions. Trends cover the selected calendar month
 and the five preceding months, including months without activity. Totals use
 integer paise and the transaction date, not the creation timestamp.
 The dashboard reloads after a save, when returning from history, and when
-the browser tab becomes active. Savings goals are not yet tracked.
+the browser tab becomes active. Savings shows current balances across all
+goals and active/completed counts, independent of the selected month and
+monthly net income.
 Run `node --experimental-strip-types --test tests/*.test.mjs` with
 Node 22.6+ to check the calculations without a database.
 
@@ -138,12 +163,22 @@ income or expense schedule. **Upcoming only** shows active schedules whose
 next run is today or later and within the optional end date, earliest first.
 Pausing and resuming preserve the saved next run date.
 
-Schedules do not create transactions or change dashboard totals. There is
-no browser timer or scheduler. A future scheduled Supabase Edge Function can
-check active definitions against `next_run_date` and `end_date`, then use
-`nextRunDate` in `src/recurrence.ts` to calculate the following date. Pass
-the original scheduled date as the third argument to restore the intended
-day after a short month or a non-leap year.
+Choose **Record Now** on an active schedule, review the details, then confirm
+or cancel. Only confirmation creates a transaction. It uses the scheduled
+date (even if early or overdue), not today's date. History and the dashboard
+read fresh data when opened. There is no automatic scheduling.
+
+The recording migration adds a nullable `last_recorded_date` to schedules
+and an authenticated, RLS-protected `record_recurring_transaction` function.
+It does not create or change existing financial transactions. The function
+locks the owner's schedule, checks the confirmed date and details, and
+inserts one transaction and advances the schedule together. Monthly and
+yearly runs use the start day's number, clamped to the target month's end.
+For example, 31 January → 28/29 February → 31 March.
+
+The end date is inclusive. When the next run would exceed it, the schedule
+finishes without advancing beyond the final recorded date. To restart it,
+edit the dates and set it active with a next run after the last recorded date.
 
 ## Transaction history
 

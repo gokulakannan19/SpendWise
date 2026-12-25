@@ -15,7 +15,8 @@ import {
   Tag,
   Wallet,
 } from 'lucide-react'
-import { formatINR, monthKey, moveMonth, type DashboardData } from './dashboardData'
+import { formatINR, monthKey, moveMonth, summarizeSavings, type DashboardData } from './dashboardData'
+import { getSavingsGoals } from './services/savingsGoals'
 import { getDashboardData } from './services/dashboard'
 import { displayDate } from './services/transactions'
 import { icons } from './constants/categoryIcons'
@@ -46,7 +47,7 @@ function SummaryCards({ income, spent, balance }: DashboardData) {
           </dt>
           <dd className="mt-3 wrap-anywhere text-xl font-bold tracking-tight sm:text-2xl">
             {value === null ? (
-              <span className="block text-sm font-medium tracking-normal">Savings goals coming soon</span>
+              <SavingsSummary />
             ) : (
               formatINR(value)
             )}
@@ -54,6 +55,41 @@ function SummaryCards({ income, spent, balance }: DashboardData) {
         </div>
       ))}
     </dl>
+  )
+}
+
+function SavingsSummary() {
+  const [summary, setSummary] = useState<ReturnType<typeof summarizeSavings>>()
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getSavingsGoals()
+      .then((goals) => {
+        if (active) setSummary(summarizeSavings(goals))
+      })
+      .catch((error) => {
+        if (active) setError(error instanceof Error ? error.message : 'Could not load savings.')
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (!summary) {
+    return (
+      <span className="block text-sm font-medium tracking-normal" role={error ? 'alert' : 'status'}>
+        {error || 'Loading savings...'}
+      </span>
+    )
+  }
+  return (
+    <Link to="/goals">
+      {formatINR(summary.total)}
+      <span className="mt-1 block text-xs font-medium tracking-normal text-slate-600 dark:text-slate-400">
+        {summary.active} active · {summary.completed} completed
+      </span>
+    </Link>
   )
 }
 

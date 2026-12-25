@@ -66,7 +66,7 @@ export function parseAmount(value: string) {
   return amount
 }
 
-function parseDate(value: string) {
+export function parseDate(value: string) {
   const [day, month, year] = value.trim().split('/')
   const iso = `${year}-${month}-${day}`
   // Round-trip to reject dates JavaScript would roll into the next month.
