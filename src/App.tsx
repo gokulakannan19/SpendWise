@@ -6,8 +6,9 @@ import AuthForm from './pages/AuthForm'
 import { supabase } from './services/supabase'
 
 const Dashboard = lazy(() => import('./Dashboard'))
-const placeholders = [...sections, settings]
-const navigation = [{ path: '/', title: 'Dashboard', icon: LayoutDashboard }, ...placeholders]
+const Settings = lazy(() => import('./pages/Settings'))
+const Transactions = lazy(() => import('./pages/Transactions'))
+const navigation = [{ path: '/', title: 'Dashboard', icon: LayoutDashboard }, ...sections, settings]
 
 function prefersDarkMode() {
   const savedTheme = localStorage.getItem('theme')
@@ -108,7 +109,11 @@ export default function App() {
             <Route
               path="*"
               element={
-                signedIn ? <PrivateLayout themeToggle={themeToggle} /> : <Navigate to="/login" replace />
+                userId ? (
+                  <PrivateLayout key={userId} userId={userId} themeToggle={themeToggle} />
+                ) : (
+                  <Navigate to="/login" replace />
+                )
               }
             />
           </Routes>
@@ -118,10 +123,32 @@ export default function App() {
   )
 }
 
-function PrivateLayout({ themeToggle }: { themeToggle: ReactNode }) {
+function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: ReactNode }) {
   const isDashboard = useMatch('/')
+  const [dashboardMonth, setDashboardMonth] = useState(() => new Date())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [categoriesReady, setCategoriesReady] = useState(false)
+  const [setupError, setSetupError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    async function setupCategories() {
+      try {
+        const { createDefaultCategories } = await import('./services/categories')
+        if (!active) return
+        await createDefaultCategories(userId)
+        if (active) setCategoriesReady(true)
+      } catch (error) {
+        if (active) setSetupError(error instanceof Error ? error.message : 'Could not set up categories.')
+      }
+    }
+    setupCategories()
+    return () => {
+      active = false
+    }
+  }, [userId, attempt])
 
   async function logout() {
     setBusy(true)
@@ -166,6 +193,20 @@ function PrivateLayout({ themeToggle }: { themeToggle: ReactNode }) {
       </header>
       <main className="px-5 pt-7 pb-28 md:ml-60 md:p-10">
         <div className="mx-auto max-w-5xl">
+          {setupError && (
+            <p role="alert" className="mb-4 text-rose-700 dark:text-rose-300">
+              {setupError}{' '}
+              <button
+                className="cursor-pointer underline"
+                onClick={() => {
+                  setSetupError('')
+                  setAttempt(attempt + 1)
+                }}
+              >
+                Retry category setup
+              </button>
+            </p>
+          )}
           {error && (
             <p role="alert" className="mb-4 text-rose-700 dark:text-rose-300">
               {error}
@@ -176,26 +217,51 @@ function PrivateLayout({ themeToggle }: { themeToggle: ReactNode }) {
               path="/"
               element={
                 <Suspense fallback={<p role="status">Loading dashboard...</p>}>
-                  <Dashboard themeToggle={themeToggle} />
+                  <Dashboard themeToggle={themeToggle} userId={userId} categoriesReady={categoriesReady}
+                    month={dashboardMonth} onMonthChange={setDashboardMonth} />
                 </Suspense>
               }
             />
-            {placeholders.map(({ path, title, icon: Icon, color, description }) => (
-              <Route
-                key={path}
-                path={path}
-                element={
-                  <>
-                    <h1 className="text-2xl font-bold">{title}</h1>
-                    <section className="panel mt-6 px-5 py-16 text-center">
-                      <Icon className={`mx-auto size-14 rounded-2xl p-3 ${color}`} />
-                      <h2 className="mt-5 text-lg font-semibold">Coming soon</h2>
-                      <p className="mt-2 text-slate-600 dark:text-slate-400">{description}</p>
-                    </section>
-                  </>
-                }
-              />
-            ))}
+            <Route
+              path={settings.path}
+              element={
+                <>
+                  <h1 className="text-2xl font-bold">Settings</h1>
+                  {!categoriesReady && !setupError && <p role="status">Setting up categories...</p>}
+                  {categoriesReady && (
+                    <Suspense fallback={<p role="status">Loading categories...</p>}>
+                      <Settings userId={userId} />
+                    </Suspense>
+                  )}
+                </>
+              }
+            />
+            <Route
+              path="/transactions"
+              element={
+                <Suspense fallback={<p role="status">Loading transactions...</p>}>
+                  <Transactions userId={userId} />
+                </Suspense>
+              }
+            />
+            {sections
+              .filter((section) => section.path !== '/transactions')
+              .map(({ path, title, icon: Icon, color, description }) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={
+                    <>
+                      <h1 className="text-2xl font-bold">{title}</h1>
+                      <section className="panel mt-6 px-5 py-16 text-center">
+                        <Icon className={`mx-auto size-14 rounded-2xl p-3 ${color}`} />
+                        <h2 className="mt-5 text-lg font-semibold">Coming soon</h2>
+                        <p className="mt-2 text-slate-600 dark:text-slate-400">{description}</p>
+                      </section>
+                    </>
+                  }
+                />
+              ))}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

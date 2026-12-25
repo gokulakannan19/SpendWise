@@ -2,9 +2,8 @@
 
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
-and dark themes. Transactions, Budgets, Analytics, Goals, and Settings are
-placeholder pages. The database schema is ready, but the UI still uses sample
-financial data. Offline PWA support is not implemented yet.
+and dark themes. Settings manages categories in Supabase. Budgets,
+Analytics and Goals are placeholders. Offline PWA support is not implemented yet.
 
 ## Getting started
 
@@ -51,7 +50,7 @@ Open `/signup` to create an account. If email confirmation is enabled, follow
 the link in your inbox; otherwise Supabase signs you in immediately. Refresh
 the dashboard to check session restoration, then log out. From `/login`, use
 **Forgot password?** to request a fresh link and choose a new password.
-The dashboard still uses sample data. Route guards control only what the UI
+Route guards control only what the UI
 shows; database authorization requires Row Level Security policies.
 
 ## Database setup
@@ -75,15 +74,57 @@ applying the migration. It creates two temporary users, switches to the
 back. Success means the script finishes without an exception. A plain query
 as `postgres` does not test RLS because the role can bypass it.
 
+## Category management
+
+Apply the migration before signing in. On first use, SpendWise adds missing
+defaults (nine expenses and four income categories) without replacing existing
+rows. Concurrent inserts ignore conflicts on user, type and name. Only after
+setup succeeds does the app mark `categories_initialized` in the user's
+Supabase metadata. This flag is shared across devices and is not used for
+authorization. If setup fails, use **Retry category setup**.
+
+In **Settings → Categories**, add, edit or delete categories. Deleting every
+category does not restart setup. Categories used by transactions, recurring
+transactions or budgets must be unlinked before deletion.
+
+## Adding transactions
+
+Use **Add Expense** or **Add Income** on the dashboard. Select a matching
+category, enter a positive INR amount (up to 9,999,999,999.99) and check the
+local date in `DD/MM/YYYY` format. The form saves to Supabase using the
+signed-in account and a `YYYY-MM-DD` date. Verify the row on the Transactions
+page or on the dashboard for the transaction's month.
+
+## Dashboard
+
+Use the month picker or arrows to review income, expenses, balance, spending by category
+and the five latest transactions. Trends cover the selected calendar month
+and the five preceding months, including months without activity. Totals use
+integer paise and the transaction date, not the creation timestamp.
+The dashboard reloads after a save, when returning from history, and when
+the browser tab becomes active. Savings goals are not yet tracked.
+Run `node --experimental-strip-types --test tests/dashboard.test.mjs` with
+Node 22.6+ to check the calculations without a database.
+
+## Transaction history
+
+Open **Transactions** to view, edit or delete saved records. Description
+search, type, category, inclusive date range and payment method filters run
+in Supabase before sorting and fetching 20 rows per page. Changing a filter
+or sort returns to page one. **Clear Filters** restores newest-first order.
+Editing uses the same validation as adding. Deletion requires confirmation.
+
 ## Structure and routing
 
 - `src/main.tsx` starts React and React Router's browser router.
 - `src/App.tsx` keeps the layout and theme in place while routes change.
-- `src/Dashboard.tsx` renders the monthly summary, budget, spending breakdown,
+- `src/Dashboard.tsx` renders the monthly summary, trends, spending breakdown,
   quick actions, and five latest transactions at `/`.
-- `src/dashboardData.ts` provides sample transactions and calculates totals.
-  Savings are part of the available balance. The add buttons show a message
-  without changing any data.
+- `src/services/dashboard.ts` pages through the signed-in user's transactions.
+- `src/dashboardData.ts` calculates monthly totals and category shares.
+- `src/components/TransactionForm.tsx` is the shared income and expense modal.
+- `src/pages/Transactions.tsx` displays transaction history and filters.
+- `src/services/transactions.ts` validates, queries and changes transactions.
 - `src/pages.ts` defines the other routes, labels, icons, and descriptions.
 - `src/index.css` imports Tailwind CSS and defines shared styles.
 
