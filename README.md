@@ -23,7 +23,11 @@ to serve the production build locally.
 
 - `src/main.tsx` starts React and React Router's browser router.
 - `src/App.tsx` keeps the layout and theme in place while routes change.
-- `src/Dashboard.tsx` renders the home page at `/`.
+- `src/Dashboard.tsx` renders the monthly summary, budget, spending breakdown,
+  quick actions, and five latest transactions at `/`.
+- `src/dashboardData.ts` provides sample transactions and calculates totals.
+  Savings are part of the available balance. The add buttons show a message
+  without changing any data.
 - `src/pages.ts` defines the other routes, labels, icons, and descriptions.
 - `src/index.css` imports Tailwind CSS and defines shared styles.
 
