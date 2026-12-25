@@ -2,9 +2,9 @@
 
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
-and dark themes. Transactions, Budgets, Analytics, Goals, and Settings are
-placeholder pages. The database schema is ready, but the UI still uses sample
-financial data. Offline PWA support is not implemented yet.
+and dark themes. Settings manages categories in Supabase. Transactions,
+Budgets, Analytics and Goals are placeholders. The dashboard still uses
+sample data. Offline PWA support is not implemented yet.
 
 ## Getting started
 
@@ -74,6 +74,19 @@ applying the migration. It creates two temporary users, switches to the
 `authenticated` role, checks visibility, writes and constraints, then rolls
 back. Success means the script finishes without an exception. A plain query
 as `postgres` does not test RLS because the role can bypass it.
+
+## Category management
+
+Apply the migration before signing in. On first use, SpendWise adds missing
+defaults (nine expenses and four income categories) without replacing existing
+rows. Concurrent inserts ignore conflicts on user, type and name. Only after
+setup succeeds does the app mark `categories_initialized` in the user's
+Supabase metadata. This flag is shared across devices and is not used for
+authorization. If setup fails, use **Retry category setup**.
+
+In **Settings → Categories**, add, edit or delete categories. Deleting every
+category does not restart setup. Categories used by transactions, recurring
+transactions or budgets must be unlinked before deletion.
 
 ## Structure and routing
 

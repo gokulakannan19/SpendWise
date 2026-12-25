@@ -134,6 +134,29 @@ begin
     raise exception 'Accepted invalid category type';
   exception when check_violation then null;
   end;
+  begin
+    insert into public.categories (user_id, name, type) values (user_a, 'Food', 'expense');
+    raise exception 'Accepted duplicate expense category';
+  exception when unique_violation then null;
+  end;
+  begin
+    delete from public.categories where id = food_a;
+    raise exception 'Deleted a referenced category';
+  exception when foreign_key_violation then null;
+  end;
+
+  -- A repeat setup must not change the existing category, even with different defaults.
+  update public.categories set icon = 'Bag', color = '#123456' where id = food_a;
+  insert into public.categories (user_id, name, type, icon, color)
+    values (user_a, 'Food', 'expense', 'Utensils', '#ea580c')
+    on conflict (user_id, type, name) do nothing;
+  if not exists (select 1 from public.categories where id = food_a and icon = 'Bag' and color = '#123456') then
+    raise exception 'Category setup replaced customizations';
+  end if;
+  insert into public.categories (user_id, name, type) values (user_a, 'Food', 'income');
+  update public.categories set name = 'Food allowance' where name = 'Food' and type = 'income';
+  delete from public.categories where name = 'Food allowance' and type = 'income';
+  if not found then raise exception 'Failed to rename and delete an unused category'; end if;
 
   foreach invalid_amount in array array[0, -1, 'NaN'::numeric] loop
     begin
