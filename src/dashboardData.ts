@@ -29,6 +29,18 @@ export function formatINR(paise: bigint) {
   return `${paise < 0n ? '-' : ''}${rupees.format(absolute / 100n)}.${fraction}`
 }
 
+export function toPaise(amount: number) {
+  return BigInt(Math.round(amount * 100))
+}
+
+export function budgetProgress(amount: number, spent: bigint) {
+  const limit = toPaise(amount)
+  const remaining = limit - spent
+  const status = spent >= limit ? 'red' : spent * 100n >= limit * 80n ? 'amber' : 'green'
+  const percent = Number((spent * 10000n) / limit) / 100
+  return { limit, remaining, percent, status } as const
+}
+
 // Rows arrive newest first. Keep dates as calendar strings, not UTC timestamps.
 export function summarizeDashboard(month: Date, rows: DashboardRow[]) {
   const trends = Array.from({ length: 6 }, (_, index) => {
@@ -48,7 +60,7 @@ export function summarizeDashboard(month: Date, rows: DashboardRow[]) {
     const period = trends.find((item) => item.key === row.transaction_date.slice(0, 7))
     if (!period) continue
     // NUMERIC(12,2) fits safely in integer paise per row. Sum as integers even for large histories.
-    const paise = BigInt(Math.round(row.amount * 100))
+    const paise = toPaise(row.amount)
     period[row.type] += paise
     if (period !== selected) continue
 

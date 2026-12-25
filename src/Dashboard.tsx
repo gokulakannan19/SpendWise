@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import TransactionForm from './components/TransactionForm'
-import type { TransactionType } from './types/database'
+import type { Budget, TransactionType } from './types/database'
+import BudgetCard from './components/BudgetCard'
+import { getBudgets } from './services/budgets'
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -223,6 +225,51 @@ function RecentTransactions({ recent }: Pick<DashboardData, 'recent'>) {
   )
 }
 
+function MonthlyBudget({ month, spent }: { month: Date; spent: bigint }) {
+  const [budget, setBudget] = useState<Budget | null>()
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getBudgets(month.getMonth() + 1, month.getFullYear(), true)
+      .then((items) => {
+        if (active) setBudget(items[0] ?? null)
+      })
+      .catch((error) => {
+        if (active) setError(error.message)
+      })
+    return () => {
+      active = false
+    }
+  }, [month])
+
+  if (error)
+    return (
+      <p role="alert" className="panel p-5">
+        {error}{' '}
+        <Link to="/budgets" className="underline">
+          View budgets
+        </Link>
+      </p>
+    )
+  if (budget === undefined)
+    return (
+      <p role="status" className="panel p-5">
+        Loading budget...
+      </p>
+    )
+  return (
+    <BudgetCard title="Monthly Budget" budget={budget ?? undefined} spent={spent}>
+      <Link
+        to="/budgets"
+        className="text-sm font-medium text-violet-700 hover:underline dark:text-violet-300"
+      >
+        {budget ? 'Manage budgets' : 'Set budget'}
+      </Link>
+    </BudgetCard>
+  )
+}
+
 interface DashboardProps extends QuickActionsProps {
   themeToggle: ReactNode
   month: Date
@@ -323,6 +370,7 @@ export default function Dashboard({
       )}
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-5">
+          {data && <MonthlyBudget month={month} spent={data.spent} />}
           {data && <MonthlyTrends trends={data.trends} />}
           <QuickActions userId={userId} categoriesReady={categoriesReady} onRefresh={reload} />
         </div>

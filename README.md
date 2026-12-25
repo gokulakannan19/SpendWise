@@ -2,8 +2,8 @@
 
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
-and dark themes. Settings manages categories in Supabase. Budgets,
-Analytics and Goals are placeholders. Offline PWA support is not implemented yet.
+and dark themes. Settings manages categories in Supabase. Analytics and Goals
+are placeholders. Offline PWA support is not implemented yet.
 
 ## Getting started
 
@@ -94,6 +94,18 @@ category, enter a positive INR amount (up to 9,999,999,999.99) and check the
 local date in `DD/MM/YYYY` format. The form saves to Supabase using the
 signed-in account and a `YYYY-MM-DD` date. Verify the row on the Transactions
 page or on the dashboard for the transaction's month.
+
+## Monthly budgets
+
+Choose a month in **Budgets**, then use **Add Budget** to set an overall
+limit or a limit for one expense category. Each month allows one overall
+limit and one per category. Edit changes the limit; deleting a budget leaves
+the transactions intact.
+
+Spending comes from that month's expense transactions, not the sum of budget
+limits. Progress turns amber at 80% and red at 100%. Only the bar stops at
+100%; the percentage and remaining balance show overspending. The dashboard
+and Budgets page share the selected month and overall limit.
 
 ## Dashboard
 

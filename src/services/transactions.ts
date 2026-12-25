@@ -54,7 +54,7 @@ interface TransactionInput {
   paymentMethod: string
 }
 
-function parseAmount(value: string) {
+export function parseAmount(value: string) {
   const text = value.trim()
   if (!text) throw new Error('Enter an amount.')
   if (!/^(?:\d+|\d*\.\d{1,2})$/.test(text)) {
@@ -82,7 +82,7 @@ function parseDate(value: string) {
   return iso
 }
 
-async function currentUserId() {
+export async function currentUserId() {
   const {
     data: { user },
     error,
