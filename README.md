@@ -3,8 +3,7 @@
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
 and dark themes. Settings manages categories in Supabase. Budgets,
-Analytics and Goals are placeholders. The dashboard still uses
-sample data. Offline PWA support is not implemented yet.
+Analytics and Goals are placeholders. Offline PWA support is not implemented yet.
 
 ## Getting started
 
@@ -51,7 +50,7 @@ Open `/signup` to create an account. If email confirmation is enabled, follow
 the link in your inbox; otherwise Supabase signs you in immediately. Refresh
 the dashboard to check session restoration, then log out. From `/login`, use
 **Forgot password?** to request a fresh link and choose a new password.
-The dashboard still uses sample data. Route guards control only what the UI
+Route guards control only what the UI
 shows; database authorization requires Row Level Security policies.
 
 ## Database setup
@@ -94,7 +93,18 @@ Use **Add Expense** or **Add Income** on the dashboard. Select a matching
 category, enter a positive INR amount (up to 9,999,999,999.99) and check the
 local date in `DD/MM/YYYY` format. The form saves to Supabase using the
 signed-in account and a `YYYY-MM-DD` date. Verify the row on the Transactions
-page: dashboard totals and recent transactions still use sample data.
+page or on the dashboard for the transaction's month.
+
+## Dashboard
+
+Use the month picker or arrows to review income, expenses, balance, spending by category
+and the five latest transactions. Trends cover the selected calendar month
+and the five preceding months, including months without activity. Totals use
+integer paise and the transaction date, not the creation timestamp.
+The dashboard reloads after a save, when returning from history, and when
+the browser tab becomes active. Savings goals are not yet tracked.
+Run `node --experimental-strip-types --test tests/dashboard.test.mjs` with
+Node 22.6+ to check the calculations without a database.
 
 ## Transaction history
 
@@ -108,10 +118,10 @@ Editing uses the same validation as adding. Deletion requires confirmation.
 
 - `src/main.tsx` starts React and React Router's browser router.
 - `src/App.tsx` keeps the layout and theme in place while routes change.
-- `src/Dashboard.tsx` renders the monthly summary, budget, spending breakdown,
+- `src/Dashboard.tsx` renders the monthly summary, trends, spending breakdown,
   quick actions, and five latest transactions at `/`.
-- `src/dashboardData.ts` provides sample transactions and calculates totals.
-  Savings are part of the available balance.
+- `src/services/dashboard.ts` pages through the signed-in user's transactions.
+- `src/dashboardData.ts` calculates monthly totals and category shares.
 - `src/components/TransactionForm.tsx` is the shared income and expense modal.
 - `src/pages/Transactions.tsx` displays transaction history and filters.
 - `src/services/transactions.ts` validates, queries and changes transactions.

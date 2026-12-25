@@ -125,6 +125,7 @@ export default function App() {
 
 function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: ReactNode }) {
   const isDashboard = useMatch('/')
+  const [dashboardMonth, setDashboardMonth] = useState(() => new Date())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [categoriesReady, setCategoriesReady] = useState(false)
@@ -216,7 +217,8 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
               path="/"
               element={
                 <Suspense fallback={<p role="status">Loading dashboard...</p>}>
-                  <Dashboard themeToggle={themeToggle} userId={userId} categoriesReady={categoriesReady} />
+                  <Dashboard themeToggle={themeToggle} userId={userId} categoriesReady={categoriesReady}
+                    month={dashboardMonth} onMonthChange={setDashboardMonth} />
                 </Suspense>
               }
             />

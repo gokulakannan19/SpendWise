@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { formatINR, monthKey, moveMonth, summarizeDashboard } from '../src/dashboardData.ts'
+
+const february = new Date(2024, 1, 29)
+
+function row(id, date, type, amount, name) {
+  return {
+    id,
+    transaction_date: date,
+    type,
+    amount,
+    description: null,
+    category_id: name,
+    category: { name, icon: null, color: null },
+  }
+}
+
+test('uses calendar dates across leap day and year boundaries', () => {
+  assert.equal(monthKey(moveMonth(february, 1)), '2024-03')
+  const data = summarizeDashboard(february, [
+    row('a', '2024-03-01', 'income', 90, 'Salary'),
+    row('b', '2024-02-29', 'income', 0.3, 'Salary'),
+    row('c', '2024-02-01', 'expense', 0.2, 'Food'),
+    row('d', '2024-02-01', 'expense', 0.1, 'Food'),
+    row('e', '2024-01-31', 'income', 10, 'Salary'),
+    row('f', '2023-09-01', 'expense', 7, 'Rent'),
+    row('g', '2023-08-31', 'expense', 15, 'Rent'),
+  ])
+  assert.equal(data.balance, 0n)
+  assert.deepEqual(
+    data.trends.map((item) => item.income),
+    [0n, 0n, 0n, 0n, 1000n, 30n],
+  )
+  assert.deepEqual(
+    data.trends.map((item) => item.expense),
+    [700n, 0n, 0n, 0n, 0n, 30n],
+  )
+  assert.deepEqual(
+    data.recent.map((item) => item.id),
+    ['b', 'c', 'd'],
+  )
+  assert.deepEqual(
+    data.breakdown.map((item) => [item.name, item.percentage]),
+    [['Food', 100]],
+  )
+})
+
+test('keeps only five recent rows but totals every expense in integer paise', () => {
+  const rows = Array.from({ length: 1200 }, (_, i) =>
+    row(String(i), '2024-02-14', 'expense', 0.01, i < 300 ? 'Food' : 'Travel'),
+  )
+  const data = summarizeDashboard(february, rows)
+  assert.equal(data.spent, 1200n)
+  assert.equal(formatINR(data.balance), '-₹12.00')
+  assert.deepEqual(
+    data.recent.map((item) => item.id),
+    ['0', '1', '2', '3', '4'],
+  )
+  assert.deepEqual(
+    data.breakdown.map((item) => [item.name, item.amount, item.percentage]),
+    [
+      ['Travel', 900n, 75],
+      ['Food', 300n, 25],
+    ],
+  )
+})
+
+test('empty and income-only months have no expense shares', () => {
+  const empty = summarizeDashboard(february, [])
+  assert.deepEqual([empty.income, empty.spent, empty.balance], [0n, 0n, 0n])
+  assert.deepEqual(empty.recent, [])
+  assert.deepEqual(empty.breakdown, [])
+  const income = summarizeDashboard(february, [row('a', '2024-02-01', 'income', 1.01, 'Salary')])
+  assert.equal(income.balance, 101n)
+  assert.deepEqual(income.breakdown, [])
+})
