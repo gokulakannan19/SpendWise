@@ -9,6 +9,7 @@ const Dashboard = lazy(() => import('./Dashboard'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Transactions = lazy(() => import('./pages/Transactions'))
 const Budgets = lazy(() => import('./pages/Budgets'))
+const Analytics = lazy(() => import('./pages/Analytics'))
 const navigation = [{ path: '/', title: 'Dashboard', icon: LayoutDashboard }, ...sections, settings]
 
 function prefersDarkMode() {
@@ -262,8 +263,16 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
                 </Suspense>
               }
             />
+            <Route
+              path="/analytics"
+              element={
+                <Suspense fallback={<p role="status">Loading analytics...</p>}>
+                  <Analytics userId={userId} />
+                </Suspense>
+              }
+            />
             {sections
-              .filter((section) => section.path !== '/transactions' && section.path !== '/budgets')
+              .filter((section) => section.path === '/goals')
               .map(({ path, title, icon: Icon, color, description }) => (
                 <Route
                   key={path}

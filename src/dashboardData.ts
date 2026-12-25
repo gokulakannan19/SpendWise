@@ -4,7 +4,7 @@ type DashboardCategory = Pick<Category, 'name' | 'icon' | 'color'>
 
 export interface DashboardRow extends Pick<
   Transaction,
-  'id' | 'category_id' | 'type' | 'amount' | 'description' | 'transaction_date'
+  'id' | 'category_id' | 'type' | 'amount' | 'description' | 'transaction_date' | 'payment_method'
 > {
   category: DashboardCategory
 }
@@ -41,31 +41,17 @@ export function budgetProgress(amount: number, spent: bigint) {
   return { limit, remaining, percent, status } as const
 }
 
-// Rows arrive newest first. Keep dates as calendar strings, not UTC timestamps.
-export function summarizeDashboard(month: Date, rows: DashboardRow[]) {
-  const trends = Array.from({ length: 6 }, (_, index) => {
-    const date = moveMonth(month, index - 5)
-    return {
-      key: monthKey(date),
-      label: date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }),
-      income: 0n,
-      expense: 0n,
-    }
-  })
-  const selected = trends[5]!
+export function summarizePeriod(rows: DashboardRow[]) {
+  let income = 0n
+  let spent = 0n
   const categories = new Map<string, DashboardCategory & { amount: bigint }>()
-  const recent: (DashboardRow & { paise: bigint })[] = []
 
   for (const row of rows) {
-    const period = trends.find((item) => item.key === row.transaction_date.slice(0, 7))
-    if (!period) continue
-    // NUMERIC(12,2) fits safely in integer paise per row. Sum as integers even for large histories.
     const paise = toPaise(row.amount)
-    period[row.type] += paise
-    if (period !== selected) continue
-
-    if (recent.length < 5) recent.push({ ...row, paise })
-    if (row.type === 'expense') {
+    if (row.type === 'income') {
+      income += paise
+    } else {
+      spent += paise
       const category = categories.get(row.category_id) ?? { ...row.category, amount: 0n }
       category.amount += paise
       categories.set(row.category_id, category)
@@ -75,16 +61,38 @@ export function summarizeDashboard(month: Date, rows: DashboardRow[]) {
   const breakdown = Array.from(categories, ([id, category]) => ({
     id,
     ...category,
-    percentage: (Number(category.amount) / Number(selected.expense)) * 100,
-  })).sort((a, b) => b.percentage - a.percentage)
+    percentage: spent ? (Number(category.amount) / Number(spent)) * 100 : 0,
+  })).sort((a, b) => Number(b.amount - a.amount))
 
+  return { income, spent, balance: income - spent, breakdown }
+}
+
+export function monthlyTotals(rows: DashboardRow[], start: Date, months: number) {
+  const trends = Array.from({ length: months }, (_, index) => {
+    const date = moveMonth(start, index)
+    return {
+      key: monthKey(date),
+      label: date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }),
+      income: 0n,
+      expense: 0n,
+    }
+  })
+  const byMonth = new Map(trends.map((item) => [item.key, item]))
+  for (const row of rows) {
+    const period = byMonth.get(row.transaction_date.slice(0, 7))
+    if (period) period[row.type] += toPaise(row.amount)
+  }
+  return trends
+}
+
+// Rows arrive newest first. Keep dates as calendar strings, not UTC timestamps.
+export function summarizeDashboard(month: Date, rows: DashboardRow[]) {
+  const key = monthKey(month)
+  const selected = rows.filter((row) => row.transaction_date.startsWith(key))
   return {
-    income: selected.income,
-    spent: selected.expense,
-    balance: selected.income - selected.expense,
-    breakdown,
-    recent,
-    trends,
+    ...summarizePeriod(selected),
+    recent: selected.slice(0, 5).map((row) => ({ ...row, paise: toPaise(row.amount) })),
+    trends: monthlyTotals(rows, moveMonth(month, -5), 6),
   }
 }
 
