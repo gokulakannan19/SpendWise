@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LayoutDashboard, Moon, Sun, Wallet } from 'lucide-react'
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { Navigate, NavLink, Route, Routes, useMatch } from 'react-router-dom'
 import Dashboard from './Dashboard'
 import { sections, settings } from './pages'
 
@@ -18,11 +18,23 @@ function prefersDarkMode() {
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(prefersDarkMode)
+  const isDashboard = useMatch('/')
 
   function toggleTheme() {
     setDarkMode(!darkMode)
     localStorage.setItem('theme', darkMode ? 'light' : 'dark')
   }
+
+  const themeToggle = (
+    <button
+      className={isDashboard ? 'panel cursor-pointer p-3 hover:text-violet-500' : 'nav-link flex-none cursor-pointer p-3'}
+      onClick={toggleTheme}
+      aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
+    >
+      {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+      {!isDashboard && <span className="hidden md:inline">{darkMode ? 'Light' : 'Dark'} mode</span>}
+    </button>
+  )
 
   return (
     <div className={darkMode ? 'dark' : ''}>
@@ -40,19 +52,12 @@ export default function App() {
               </NavLink>
             ))}
           </nav>
-          <button
-            className="nav-link flex-none cursor-pointer p-3"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
-          >
-            {darkMode ? <Sun size={20} /> : <Moon size={20} />}
-            <span className="hidden md:inline">{darkMode ? 'Light' : 'Dark'} mode</span>
-          </button>
+          {!isDashboard && themeToggle}
         </header>
         <main className="px-5 pt-7 pb-28 md:ml-60 md:p-10">
           <div className="mx-auto max-w-5xl">
             <Routes>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={<Dashboard themeToggle={themeToggle} />} />
               {placeholders.map(({ path, title, icon: Icon, color, description }) => (
                 <Route key={path} path={path} element={
                   <>
