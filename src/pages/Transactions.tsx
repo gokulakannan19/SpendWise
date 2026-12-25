@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Tag, Trash2 } from 'lucide-react'
 import TransactionForm from '../components/TransactionForm'
+import RecurringTransactions from '../components/RecurringTransactions'
 import { icons } from '../constants/categoryIcons'
 import { getCategories } from '../services/categories'
 import {
@@ -183,6 +184,31 @@ function TransactionRow({ item, category, busy, onEdit, onDelete }: RowProps) {
 }
 
 export default function Transactions({ userId }: { userId: string }) {
+  const [tab, setTab] = useState('History')
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Transactions</h1>
+        <div className="panel flex p-1 text-sm font-semibold">
+          {['History', 'Recurring'].map((name) => (
+            <button
+              key={name}
+              aria-pressed={tab === name}
+              className="cursor-pointer rounded-xl px-4 py-2 aria-pressed:bg-violet-600 aria-pressed:text-white"
+              onClick={() => setTab(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </header>
+      {tab === 'Recurring' ? <RecurringTransactions userId={userId} /> : <History userId={userId} />}
+    </div>
+  )
+}
+
+function History({ userId }: { userId: string }) {
   const [categories, setCategories] = useState<Category[]>([])
   const [categoryError, setCategoryError] = useState('')
   const [filters, setFilters] = useState(defaults)
@@ -276,7 +302,7 @@ export default function Transactions({ userId }: { userId: string }) {
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Transactions</h1>
+        <h2 className="text-lg font-semibold">Transaction history</h2>
         <button
           className="cursor-pointer text-sm font-semibold text-violet-700 dark:text-violet-300"
           onClick={() => changeFilters(defaults)}

@@ -1,4 +1,4 @@
-import type { Category, Transaction } from './types/database'
+import type { Category, SavingsGoal, Transaction } from './types/database'
 
 type DashboardCategory = Pick<Category, 'name' | 'icon' | 'color'>
 
@@ -31,6 +31,25 @@ export function formatINR(paise: bigint) {
 
 export function toPaise(amount: number) {
   return BigInt(Math.round(amount * 100))
+}
+
+export function goalProgress(goal: SavingsGoal) {
+  const target = toPaise(goal.target_amount)
+  const current = toPaise(goal.current_amount)
+  const completed = current >= target
+  const remaining = completed ? 0n : target - current
+  const percent = Number((current * 10000n) / target) / 100
+  return { current, target, remaining, percent, completed }
+}
+
+export function summarizeSavings(goals: SavingsGoal[]) {
+  let total = 0n
+  let completed = 0
+  for (const goal of goals) {
+    total += toPaise(goal.current_amount)
+    if (goal.current_amount >= goal.target_amount) completed++
+  }
+  return { total, active: goals.length - completed, completed }
 }
 
 export function budgetProgress(amount: number, spent: bigint) {

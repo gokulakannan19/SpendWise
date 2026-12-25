@@ -1,8 +1,44 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { budgetProgress, formatINR, monthKey, moveMonth, summarizeDashboard } from '../src/dashboardData.ts'
+import {
+  budgetProgress,
+  formatINR,
+  goalProgress,
+  monthKey,
+  moveMonth,
+  summarizeDashboard,
+  summarizeSavings,
+} from '../src/dashboardData.ts'
 
 const february = new Date(2024, 1, 29)
+
+test('goal progress keeps paise, clamps remaining and allows overfunding', () => {
+  assert.deepEqual(goalProgress({ target_amount: 10, current_amount: 3.33 }), {
+    current: 333n,
+    target: 1000n,
+    remaining: 667n,
+    percent: 33.3,
+    completed: false,
+  })
+  assert.deepEqual(goalProgress({ target_amount: 10, current_amount: 12.5 }), {
+    current: 1250n,
+    target: 1000n,
+    remaining: 0n,
+    percent: 125,
+    completed: true,
+  })
+  assert.equal(goalProgress({ target_amount: 10, current_amount: 10 }).completed, true)
+})
+
+test('dashboard totals include actual balances of active and completed goals', () => {
+  assert.deepEqual(summarizeSavings([]), { total: 0n, active: 0, completed: 0 })
+  const goals = [
+    { target_amount: 200, current_amount: 0.1 },
+    { target_amount: 50, current_amount: 50 },
+    { target_amount: 100, current_amount: 120.2 },
+  ]
+  assert.deepEqual(summarizeSavings(goals), { total: 17030n, active: 1, completed: 2 })
+})
 
 test('budget status switches at exactly 80% and 100% and reports overspending', () => {
   assert.equal(budgetProgress(100, 7999n).status, 'green')

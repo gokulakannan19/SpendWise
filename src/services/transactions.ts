@@ -66,7 +66,7 @@ export function parseAmount(value: string) {
   return amount
 }
 
-function parseDate(value: string) {
+export function parseDate(value: string) {
   const [day, month, year] = value.trim().split('/')
   const iso = `${year}-${month}-${day}`
   // Round-trip to reject dates JavaScript would roll into the next month.
@@ -91,7 +91,7 @@ export async function currentUserId() {
   return user.id
 }
 
-function transactionError(code: string) {
+export function transactionError(code: string) {
   if (code === '23503') return new Error('This category is no longer available. Choose another category.')
   if (code === '42501') return new Error('You do not have permission to access this transaction.')
   if (code === 'PGRST116')
