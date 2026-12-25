@@ -1,0 +1,27 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# Test and lint output
+coverage/
+.eslintcache
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Supabase CLI state
+supabase/.temp/
+supabase/.branches/
+
+# Logs and local editor files
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
