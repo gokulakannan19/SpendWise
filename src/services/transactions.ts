@@ -91,7 +91,7 @@ export async function currentUserId() {
   return user.id
 }
 
-function transactionError(code: string) {
+export function transactionError(code: string) {
   if (code === '23503') return new Error('This category is no longer available. Choose another category.')
   if (code === '42501') return new Error('You do not have permission to access this transaction.')
   if (code === 'PGRST116')

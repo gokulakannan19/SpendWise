@@ -131,6 +131,20 @@ calendar months. Rates show N/A when their denominator is zero.
 comparison records. The UTF-8 file uses YYYY-MM-DD dates and two decimal
 places. Formula-like text is prefixed with an apostrophe for spreadsheet safety.
 
+## Recurring transactions
+
+Open **Transactions → Recurring** to add, edit, pause, resume or delete an
+income or expense schedule. **Upcoming only** shows active schedules whose
+next run is today or later and within the optional end date, earliest first.
+Pausing and resuming preserve the saved next run date.
+
+Schedules do not create transactions or change dashboard totals. There is
+no browser timer or scheduler. A future scheduled Supabase Edge Function can
+check active definitions against `next_run_date` and `end_date`, then use
+`nextRunDate` in `src/recurrence.ts` to calculate the following date. Pass
+the original scheduled date as the third argument to restore the intended
+day after a short month or a non-leap year.
+
 ## Transaction history
 
 Open **Transactions** to view, edit or delete saved records. Description
