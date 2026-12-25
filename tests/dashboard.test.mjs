@@ -1,8 +1,33 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatINR, monthKey, moveMonth, summarizeDashboard } from '../src/dashboardData.ts'
+import { budgetProgress, formatINR, monthKey, moveMonth, summarizeDashboard } from '../src/dashboardData.ts'
 
 const february = new Date(2024, 1, 29)
+
+test('budget status switches at exactly 80% and 100% and reports overspending', () => {
+  assert.equal(budgetProgress(100, 7999n).status, 'green')
+  assert.equal(budgetProgress(100, 8000n).status, 'amber')
+  assert.equal(budgetProgress(100, 9999n).status, 'amber')
+  assert.equal(budgetProgress(100, 10000n).status, 'red')
+  assert.deepEqual(budgetProgress(10.25, 1230n), {
+    limit: 1025n,
+    remaining: -205n,
+    percent: 120,
+    status: 'red',
+  })
+})
+
+test('overall and category spending exclude income and other months without double counting', () => {
+  const data = summarizeDashboard(february, [
+    row('1', '2024-02-29', 'income', 500, 'Salary'),
+    row('2', '2024-02-29', 'expense', 10, 'Travel'),
+    row('3', '2024-02-01', 'expense', 30, 'Food'),
+    row('4', '2024-01-31', 'expense', 5, 'Travel'),
+  ])
+  assert.equal(budgetProgress(50, data.spent).percent, 80)
+  const travel = data.breakdown.find((item) => item.id === 'Travel')
+  assert.equal(budgetProgress(20, travel.amount).remaining, 1000n)
+})
 
 function row(id, date, type, amount, name) {
   return {

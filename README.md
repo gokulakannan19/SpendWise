@@ -2,8 +2,8 @@
 
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
-and dark themes. Settings manages categories in Supabase. Budgets,
-Analytics and Goals are placeholders. Offline PWA support is not implemented yet.
+and dark themes. Settings manages categories in Supabase. Goals is still a
+placeholder. Offline PWA support is not implemented yet.
 
 ## Getting started
 
@@ -95,6 +95,18 @@ local date in `DD/MM/YYYY` format. The form saves to Supabase using the
 signed-in account and a `YYYY-MM-DD` date. Verify the row on the Transactions
 page or on the dashboard for the transaction's month.
 
+## Monthly budgets
+
+Choose a month in **Budgets**, then use **Add Budget** to set an overall
+limit or a limit for one expense category. Each month allows one overall
+limit and one per category. Edit changes the limit; deleting a budget leaves
+the transactions intact.
+
+Spending comes from that month's expense transactions, not the sum of budget
+limits. Progress turns amber at 80% and red at 100%. Only the bar stops at
+100%; the percentage and remaining balance show overspending. The dashboard
+and Budgets page share the selected month and overall limit.
+
 ## Dashboard
 
 Use the month picker or arrows to review income, expenses, balance, spending by category
@@ -103,8 +115,21 @@ and the five preceding months, including months without activity. Totals use
 integer paise and the transaction date, not the creation timestamp.
 The dashboard reloads after a save, when returning from history, and when
 the browser tab becomes active. Savings goals are not yet tracked.
-Run `node --experimental-strip-types --test tests/dashboard.test.mjs` with
+Run `node --experimental-strip-types --test tests/*.test.mjs` with
 Node 22.6+ to check the calculations without a database.
+
+## Analytics and reports
+
+Open **Analytics** to compare monthly income and expenses, daily spending,
+category shares and the five highest spending categories. The 3, 6 and 12
+month periods include the current calendar month. Custom dates include both
+endpoints. Estimated savings rate is net income divided by recorded income,
+not goal contributions. The comparison always uses the current and previous
+calendar months. Rates show N/A when their denominator is zero.
+
+**Export CSV** downloads all transactions in the selected period, not extra
+comparison records. The UTF-8 file uses YYYY-MM-DD dates and two decimal
+places. Formula-like text is prefixed with an apostrophe for spreadsheet safety.
 
 ## Transaction history
 
@@ -122,6 +147,8 @@ Editing uses the same validation as adding. Deletion requires confirmation.
   quick actions, and five latest transactions at `/`.
 - `src/services/dashboard.ts` pages through the signed-in user's transactions.
 - `src/dashboardData.ts` calculates monthly totals and category shares.
+- `src/pages/Analytics.tsx` displays reports at `/analytics` using Recharts.
+- `src/analyticsData.ts` calculates report ranges, trends and CSV output.
 - `src/components/TransactionForm.tsx` is the shared income and expense modal.
 - `src/pages/Transactions.tsx` displays transaction history and filters.
 - `src/services/transactions.ts` validates, queries and changes transactions.

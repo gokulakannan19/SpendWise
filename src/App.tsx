@@ -8,6 +8,8 @@ import { supabase } from './services/supabase'
 const Dashboard = lazy(() => import('./Dashboard'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Transactions = lazy(() => import('./pages/Transactions'))
+const Budgets = lazy(() => import('./pages/Budgets'))
+const Analytics = lazy(() => import('./pages/Analytics'))
 const navigation = [{ path: '/', title: 'Dashboard', icon: LayoutDashboard }, ...sections, settings]
 
 function prefersDarkMode() {
@@ -217,8 +219,13 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
               path="/"
               element={
                 <Suspense fallback={<p role="status">Loading dashboard...</p>}>
-                  <Dashboard themeToggle={themeToggle} userId={userId} categoriesReady={categoriesReady}
-                    month={dashboardMonth} onMonthChange={setDashboardMonth} />
+                  <Dashboard
+                    themeToggle={themeToggle}
+                    userId={userId}
+                    categoriesReady={categoriesReady}
+                    month={dashboardMonth}
+                    onMonthChange={setDashboardMonth}
+                  />
                 </Suspense>
               }
             />
@@ -244,8 +251,28 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
                 </Suspense>
               }
             />
+            <Route
+              path="/budgets"
+              element={
+                <Suspense fallback={<p role="status">Loading budgets...</p>}>
+                  {categoriesReady ? (
+                    <Budgets userId={userId} month={dashboardMonth} onMonthChange={setDashboardMonth} />
+                  ) : (
+                    !setupError && <p role="status">Setting up categories...</p>
+                  )}
+                </Suspense>
+              }
+            />
+            <Route
+              path="/analytics"
+              element={
+                <Suspense fallback={<p role="status">Loading analytics...</p>}>
+                  <Analytics userId={userId} />
+                </Suspense>
+              }
+            />
             {sections
-              .filter((section) => section.path !== '/transactions')
+              .filter((section) => section.path === '/goals')
               .map(({ path, title, icon: Icon, color, description }) => (
                 <Route
                   key={path}
