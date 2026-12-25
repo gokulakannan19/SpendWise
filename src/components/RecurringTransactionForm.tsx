@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useOnlineStatus } from '../useOnlineStatus'
+import OfflineBanner from './OfflineBanner'
 import { frequencies } from '../recurrence'
 import { createRecurringTransaction, updateRecurringTransaction } from '../services/recurringTransactions'
 import type { Category, RecurringTransaction } from '../types/database'
@@ -12,6 +14,7 @@ interface Props {
 
 export default function RecurringTransactionForm({ categories, transaction, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const online = useOnlineStatus()
   const [type, setType] = useState(transaction?.type ?? 'expense')
   const [start, setStart] = useState(transaction?.start_date ?? new Date().toLocaleDateString('sv-SE'))
   const [next, setNext] = useState(transaction?.next_run_date ?? start)
@@ -57,6 +60,7 @@ export default function RecurringTransactionForm({ categories, transaction, onCl
       onCancel={(event) => (saving ? event.preventDefault() : onClose())}
       className="panel m-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto p-5 text-inherit shadow-lg backdrop:bg-slate-950/50 sm:p-6"
     >
+      {!online && <OfflineBanner />}
       <h2 id="recurring-title" className="text-xl font-bold">
         {transaction ? 'Edit recurring transaction' : 'Add recurring transaction'}
       </h2>
@@ -155,7 +159,7 @@ export default function RecurringTransactionForm({ categories, transaction, onCl
               Cancel
             </button>
             <button
-              disabled={saving || !matching.length}
+              disabled={!online || saving || !matching.length}
               className="cursor-pointer rounded-xl bg-violet-600 px-6 py-3 text-white hover:bg-violet-700 disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Save'}

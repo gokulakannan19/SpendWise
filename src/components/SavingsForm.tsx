@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useOnlineStatus } from '../useOnlineStatus'
+import OfflineBanner from './OfflineBanner'
 import { formatINR, toPaise } from '../dashboardData'
 import { addContribution, createSavingsGoal, updateSavingsGoal } from '../services/savingsGoals'
 import { displayDate } from '../services/transactions'
@@ -18,6 +20,7 @@ export default function SavingsForm({ action, onClose, onSaved }: Props) {
   const { kind, goal } = action
   const contribution = kind === 'Add money' || kind === 'Withdraw'
   const dialog = useRef<HTMLDialogElement>(null)
+  const online = useOnlineStatus()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   // Reuse the same primary key if a submitted contribution needs a network retry.
@@ -64,6 +67,7 @@ export default function SavingsForm({ action, onClose, onSaved }: Props) {
       onCancel={(event) => (saving ? event.preventDefault() : onClose())}
       className="panel m-auto max-h-[90dvh] w-full max-w-md overflow-y-auto p-5 text-inherit shadow-lg backdrop:bg-slate-950/50 sm:p-6"
     >
+      {!online && <OfflineBanner />}
       <h2 id="savings-title" className="text-xl font-bold">
         {kind}
       </h2>
@@ -120,7 +124,7 @@ export default function SavingsForm({ action, onClose, onSaved }: Props) {
               Cancel
             </button>
             <button
-              disabled={saving}
+              disabled={saving || !online}
               className="cursor-pointer rounded-xl bg-violet-600 px-6 py-3 text-white hover:bg-violet-700 disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Save'}

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useOnlineStatus } from '../useOnlineStatus'
+import OfflineBanner from './OfflineBanner'
 import { createBudget, updateBudget } from '../services/budgets'
 import type { Budget, Category } from '../types/database'
 
@@ -12,6 +14,7 @@ interface BudgetFormProps {
 
 export default function BudgetForm({ month, categories, budget, onClose, onSaved }: BudgetFormProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const online = useOnlineStatus()
   const [byCategory, setByCategory] = useState(Boolean(budget?.category_id))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -52,6 +55,7 @@ export default function BudgetForm({ month, categories, budget, onClose, onSaved
       onCancel={(event) => (saving ? event.preventDefault() : onClose())}
       className="panel m-auto max-h-[90dvh] w-full max-w-md overflow-y-auto p-5 text-inherit shadow-lg backdrop:bg-slate-950/50"
     >
+      {!online && <OfflineBanner />}
       <h2 id="budget-title" className="text-xl font-bold">
         {budget ? 'Edit budget' : 'Add budget'}
       </h2>
@@ -126,7 +130,7 @@ export default function BudgetForm({ month, categories, budget, onClose, onSaved
               Cancel
             </button>
             <button
-              disabled={saving || (byCategory && !categories.length)}
+              disabled={!online || saving || (byCategory && !categories.length)}
               className="cursor-pointer rounded-xl bg-violet-600 px-6 py-3 text-white hover:bg-violet-700 disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Save'}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
+import { useOnlineStatus } from '../useOnlineStatus'
+import OfflineBanner from './OfflineBanner'
 import { nextRunDate } from '../recurrence'
 import { getCategories } from '../services/categories'
 import {
@@ -21,6 +23,7 @@ interface Recording {
 }
 
 export default function RecurringTransactions({ userId }: { userId: string }) {
+  const online = useOnlineStatus()
   const [categories, setCategories] = useState<Category[]>([])
   const [rows, setRows] = useState<RecurringTransaction[]>([])
   const [upcoming, setUpcoming] = useState(false)
@@ -34,6 +37,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
   const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
+    if (!online) return
     let active = true
     setLoading(true)
     setError('')
@@ -53,7 +57,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
     return () => {
       active = false
     }
-  }, [userId, refresh])
+  }, [userId, refresh, online])
 
   useEffect(() => {
     if (recording) dialog.current?.showModal()
@@ -131,7 +135,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
         <h2 className="text-lg font-semibold">Recurring transactions</h2>
         <button
           className="cursor-pointer rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
-          disabled={loading || busy || !!error}
+          disabled={!online || loading || busy || !!error}
           onClick={() => setEditing('new')}
         >
           Add recurring transaction
@@ -150,11 +154,11 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
         Upcoming only
       </label>
       {loading ? (
-        <p role="status">Loading recurring transactions...</p>
+        online && <p role="status">Loading recurring transactions...</p>
       ) : error ? (
         <p role="alert" className="text-rose-700 dark:text-rose-300">
           {error}{' '}
-          <button className="cursor-pointer underline" onClick={reload}>
+          <button disabled={!online} className="cursor-pointer underline" onClick={reload}>
             Retry
           </button>
         </p>
@@ -202,7 +206,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
                   {item.is_active && (
                     <button
                       className="cursor-pointer rounded-xl bg-violet-600 px-3 py-2 font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
-                      disabled={busy}
+                      disabled={busy || !online}
                       onClick={() => review(item, category?.name ?? 'Unknown category')}
                     >
                       Record Now
@@ -211,7 +215,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
                   {!finished && (
                     <button
                       className="cursor-pointer p-3 font-semibold text-violet-700 dark:text-violet-300"
-                      disabled={busy}
+                      disabled={busy || !online}
                       onClick={() => change(item, 'toggle')}
                     >
                       {item.is_active ? 'Pause' : 'Resume'}
@@ -220,7 +224,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
                   <button
                     className="cursor-pointer p-3"
                     aria-label={`Edit ${title}`}
-                    disabled={busy}
+                    disabled={busy || !online}
                     onClick={() => setEditing(item)}
                   >
                     <Pencil size={17} />
@@ -228,7 +232,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
                   <button
                     className="cursor-pointer p-3 text-rose-600 dark:text-rose-400"
                     aria-label={`Delete ${title}`}
-                    disabled={busy}
+                    disabled={busy || !online}
                     onClick={() => change(item, 'delete')}
                   >
                     <Trash2 size={17} />
@@ -246,6 +250,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
           onCancel={(event) => (busy ? event.preventDefault() : setRecording(null))}
           className="panel m-auto max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto wrap-anywhere p-5 text-inherit shadow-lg backdrop:bg-slate-950/50"
         >
+          {!online && <OfflineBanner />}
           <h2 id="record-title" className="text-xl font-bold">
             Record transaction?
           </h2>
@@ -271,7 +276,7 @@ export default function RecurringTransactions({ userId }: { userId: string }) {
             </button>
             <button
               className="cursor-pointer rounded-xl bg-violet-600 px-5 py-3 text-white hover:bg-violet-700 disabled:opacity-60"
-              disabled={busy}
+              disabled={busy || !online}
               onClick={record}
             >
               {busy ? 'Recording...' : 'Confirm'}

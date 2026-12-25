@@ -7,7 +7,12 @@ deposits and withdrawals. SpendWise is installable as a progressive web app.
 
 ## Getting started
 
-With Node.js 22 LTS and npm installed, run these commands from the project root:
+Use Node.js 22 LTS (22.6 or newer). With nvm, run `nvm install` once from
+the project root, then `nvm use` in each new terminal to select the version
+in `.nvmrc`. Node 18 fails during service worker generation with
+`ReferenceError: crypto is not defined`.
+
+From the project root, run:
 
 ```sh
 npm ci
@@ -40,15 +45,25 @@ SpendWise in `chrome://apps`.
 
 After the first online visit, the service worker precaches the app HTML,
 bundled scripts, styles, manifest and icons. It does not cache Supabase
-requests, authentication responses or financial data. The offline screen
-replaces the forms and financial views until connectivity returns. Changes
-are not queued or synchronized; unsaved form entries are not preserved.
+requests, authentication responses or financial data. When the browser
+reports it is offline, SpendWise displays a banner and disables network
+actions. Previously loaded data may be out of date. Open forms keep their
+inputs in memory across connection changes and failed saves, but not after
+closing the form or reloading the page. No changes are queued or synchronized.
+
+Reconnecting refreshes the active page without submitting drafts. Browser
+connectivity does not guarantee Supabase is reachable. Use **Retry** if a
+load fails. For a failed save, check the error and retry from the same form.
+New transactions reuse their ID on retry to avoid a duplicate if the first
+request succeeded but its response was lost.
 
 To test, run `npm run build` and `npm run preview`, open the preview and
 check **DevTools → Application → Service Workers**. Reload once, enable
-**Offline** in DevTools and reload a route such as `/transactions`. Expect
-the offline message and no financial records or save controls. Reconnect
-to load current data. **Cache Storage** should contain only static files.
+**Offline** in DevTools with an expense form open. Verify **Save** is
+disabled and reconnect without refreshing. Check that the inputs remain
+and nothing was submitted. Reload `/transactions` offline to check that
+the shell opens without retrieving financial records. **Cache Storage**
+should contain only static files.
 
 When **Update Available** appears, finish saving before choosing **Reload**.
 Choose **Dismiss** to keep working. To test, deploy a changed production

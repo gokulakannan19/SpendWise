@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { LayoutDashboard, LogOut, Moon, Sun, Wallet, WifiOff } from 'lucide-react'
+import { LayoutDashboard, LogOut, Moon, Sun, Wallet } from 'lucide-react'
 import { Navigate, NavLink, Outlet, Route, Routes, useMatch } from 'react-router-dom'
 import { sections, settings } from './pages'
 import AuthForm from './pages/AuthForm'
+import OfflineBanner from './components/OfflineBanner'
+import { useOnlineStatus } from './useOnlineStatus'
 import { supabase } from './services/supabase'
 
 const Dashboard = lazy(() => import('./Dashboard'))
@@ -22,26 +24,19 @@ function prefersDarkMode() {
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(prefersDarkMode)
-  const [online, setOnline] = useState(navigator.onLine)
+  const online = useOnlineStatus()
   const [userId, setUserId] = useState<string | null>()
+  const [sessionError, setSessionError] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [recoveryUserId, setRecoveryUserId] = useState<string | null>(null)
   const signedIn = Boolean(userId)
   const isDashboard = useMatch('/')
   const isReset = useMatch('/reset-password')
 
   useEffect(() => {
-    const updateConnection = () => setOnline(navigator.onLine)
-    window.addEventListener('online', updateConnection)
-    window.addEventListener('offline', updateConnection)
-    return () => {
-      window.removeEventListener('online', updateConnection)
-      window.removeEventListener('offline', updateConnection)
-    }
-  }, [])
-
-  useEffect(() => {
-    // Supabase sends INITIAL_SESSION after restoring the stored session.
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // A failed refresh can also produce a null initial session.
+      if (event === 'INITIAL_SESSION' && !session) return
       setUserId(session?.user.id ?? null)
       if (!session) setRecoveryUserId(null)
       if (event === 'PASSWORD_RECOVERY' && session && window.location.pathname === '/reset-password') {
@@ -50,6 +45,25 @@ export default function App() {
     })
     return () => data.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (userId !== undefined || !online) return
+    let active = true
+    setSessionError(false)
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) setSessionError(true)
+        else setUserId(data.session?.user.id ?? null)
+      })
+      .catch(() => {
+        if (active) setSessionError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [userId, online, retry])
 
   useEffect(() => {
     if (!isReset) setRecoveryUserId(null)
@@ -97,17 +111,17 @@ export default function App() {
         <Suspense fallback={null}>
           <UpdateNotice online={online} />
         </Suspense>
-        {!online ? (
-          <main className="grid min-h-dvh place-items-center p-5">
-            <section role="status" className="panel max-w-sm space-y-3 p-6 text-center">
-              <WifiOff aria-hidden="true" className="mx-auto size-10 text-violet-600 dark:text-violet-300" />
-              <h1 className="text-xl font-bold">SpendWise is offline</h1>
-              <p>Reconnect to load your latest data. You can’t sign in or save changes while offline.</p>
-            </section>
-          </main>
+        {!online && !signedIn && <OfflineBanner />}
+        {userId === undefined && sessionError && online ? (
+          <p role="alert" className="p-6 text-center">
+            Could not restore your session. Check your connection.{' '}
+            <button className="cursor-pointer underline" onClick={() => setRetry(retry + 1)}>
+              Retry
+            </button>
+          </p>
         ) : userId === undefined ? (
           <p role="status" className="grid min-h-dvh place-items-center">
-            Checking your session...
+            {online ? 'Checking your session...' : 'Reconnect to check your session.'}
           </p>
         ) : (
           <Routes>
@@ -150,6 +164,7 @@ export default function App() {
 }
 
 function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: ReactNode }) {
+  const online = useOnlineStatus()
   const isDashboard = useMatch('/')
   const [dashboardMonth, setDashboardMonth] = useState(() => new Date())
   const [busy, setBusy] = useState(false)
@@ -159,7 +174,9 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    if (!online || categoriesReady) return
     let active = true
+    setSetupError('')
     async function setupCategories() {
       try {
         const { createDefaultCategories } = await import('./services/categories')
@@ -174,7 +191,7 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
     return () => {
       active = false
     }
-  }, [userId, attempt])
+  }, [userId, attempt, online, categoriesReady])
 
   async function logout() {
     setBusy(true)
@@ -210,19 +227,22 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
         {!isDashboard && themeToggle}
         <button
           className="nav-link flex-none cursor-pointer px-2 disabled:opacity-60"
-          disabled={busy}
+          disabled={busy || !online}
           onClick={logout}
         >
           <LogOut size={20} />
           {busy ? 'Logging out...' : 'Log out'}
         </button>
       </header>
-      <main className="px-5 pt-7 pb-28 md:ml-60 md:p-10">
-        <div className="mx-auto max-w-5xl">
+      <main className="md:ml-60">
+        {!online && <OfflineBanner />}
+        <div className="mx-auto max-w-5xl px-5 pt-7 pb-28 md:box-content md:p-10">
+          {!online && <p className="mb-4 text-sm">Previously loaded data may be out of date.</p>}
           {setupError && (
             <p role="alert" className="mb-4 text-rose-700 dark:text-rose-300">
               {setupError}{' '}
               <button
+                disabled={!online}
                 className="cursor-pointer underline"
                 onClick={() => {
                   setSetupError('')
@@ -258,7 +278,7 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
               element={
                 <>
                   <h1 className="text-2xl font-bold">Settings</h1>
-                  {!categoriesReady && !setupError && <p role="status">Setting up categories...</p>}
+                  {online && !categoriesReady && !setupError && <p role="status">Setting up categories...</p>}
                   {categoriesReady && (
                     <Suspense fallback={<p role="status">Loading categories...</p>}>
                       <Settings userId={userId} />
@@ -282,7 +302,7 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
                   {categoriesReady ? (
                     <Budgets userId={userId} month={dashboardMonth} onMonthChange={setDashboardMonth} />
                   ) : (
-                    !setupError && <p role="status">Setting up categories...</p>
+                    online && !setupError && <p role="status">Setting up categories...</p>
                   )}
                 </Suspense>
               }

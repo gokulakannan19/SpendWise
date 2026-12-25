@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useOnlineStatus } from '../useOnlineStatus'
 import { Pencil, Tag, Trash2 } from 'lucide-react'
 import TransactionForm from '../components/TransactionForm'
 import RecurringTransactions from '../components/RecurringTransactions'
@@ -209,6 +210,7 @@ export default function Transactions({ userId }: { userId: string }) {
 }
 
 function History({ userId }: { userId: string }) {
+  const online = useOnlineStatus()
   const [categories, setCategories] = useState<Category[]>([])
   const [categoryError, setCategoryError] = useState('')
   const [filters, setFilters] = useState(defaults)
@@ -223,6 +225,7 @@ function History({ userId }: { userId: string }) {
   const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
+    if (!online) return
     let active = true
     setCategoryError('')
     getCategories(userId)
@@ -235,9 +238,10 @@ function History({ userId }: { userId: string }) {
     return () => {
       active = false
     }
-  }, [userId, refresh])
+  }, [userId, refresh, online])
 
   useEffect(() => {
+    if (!online) return
     let active = true
     async function load() {
       setLoading(true)
@@ -265,7 +269,7 @@ function History({ userId }: { userId: string }) {
     return () => {
       active = false
     }
-  }, [userId, filters, page, refresh])
+  }, [userId, filters, page, refresh, online])
 
   function changeFilters(next: TransactionFilters) {
     setFilters(next)
@@ -305,23 +309,30 @@ function History({ userId }: { userId: string }) {
         <h2 className="text-lg font-semibold">Transaction history</h2>
         <button
           className="cursor-pointer text-sm font-semibold text-violet-700 dark:text-violet-300"
+          disabled={!online}
           onClick={() => changeFilters(defaults)}
         >
           Clear Filters
         </button>
       </header>
-      <Filters filters={filters} categories={categories} onChange={changeFilters} />
+      <fieldset disabled={!online} className="min-w-0">
+        <Filters filters={filters} categories={categories} onChange={changeFilters} />
+      </fieldset>
       {message && (
         <p role="status" className="text-emerald-700 dark:text-emerald-400">
           {message}
         </p>
       )}
       {loading ? (
-        <p role="status">Loading transactions...</p>
+        online && <p role="status">Loading transactions...</p>
       ) : error || categoryError ? (
         <p role="alert" className="text-rose-700 dark:text-rose-300">
           {error || categoryError}{' '}
-          <button className="cursor-pointer underline" onClick={() => setRefresh((value) => value + 1)}>
+          <button
+            disabled={!online}
+            className="cursor-pointer underline"
+            onClick={() => setRefresh((value) => value + 1)}
+          >
             Retry
           </button>
         </p>
@@ -339,7 +350,7 @@ function History({ userId }: { userId: string }) {
                   key={item.id}
                   item={item}
                   category={category}
-                  busy={deleting}
+                  busy={deleting || !online}
                   onEdit={() => setEditing(item)}
                   onDelete={() => remove(item, category)}
                 />
@@ -349,7 +360,7 @@ function History({ userId }: { userId: string }) {
           <nav aria-label="Transaction pages" className="flex items-center justify-between text-sm">
             <button
               className="panel cursor-pointer p-3 disabled:opacity-50"
-              disabled={page === 1 || deleting}
+              disabled={!online || page === 1 || deleting}
               onClick={() => setPage(page - 1)}
             >
               Previous
@@ -359,7 +370,7 @@ function History({ userId }: { userId: string }) {
             </span>
             <button
               className="panel cursor-pointer p-3 disabled:opacity-50"
-              disabled={page * pageSize >= count || deleting}
+              disabled={!online || page * pageSize >= count || deleting}
               onClick={() => setPage(page + 1)}
             >
               Next

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Pencil, Plus, Tag, Trash2 } from 'lucide-react'
+import { useOnlineStatus } from '../useOnlineStatus'
+import OfflineBanner from '../components/OfflineBanner'
 import { icons } from '../constants/categoryIcons'
 import { createCategory, deleteCategory, getCategories, updateCategory } from '../services/categories'
 import type { Category, TransactionType } from '../types/database'
@@ -18,6 +20,7 @@ interface FormProps {
 }
 
 function CategoryForm({ editor, categories, userId, onSave, onClose }: FormProps) {
+  const online = useOnlineStatus()
   const { type, category } = editor
   const dialog = useRef<HTMLDialogElement>(null)
   const [icon, setIcon] = useState(category?.icon ?? 'Tag')
@@ -70,6 +73,7 @@ function CategoryForm({ editor, categories, userId, onSave, onClose }: FormProps
       onCancel={(event) => (busy ? event.preventDefault() : onClose())}
       className="panel m-auto w-full max-w-sm p-6 text-inherit shadow-lg backdrop:bg-slate-950/50"
     >
+      {!online && <OfflineBanner />}
       <form className="space-y-5" onSubmit={save}>
         <h3 id="category-title" className="text-lg font-semibold">
           {category ? 'Edit' : 'Add'} {type} category
@@ -117,7 +121,7 @@ function CategoryForm({ editor, categories, userId, onSave, onClose }: FormProps
             Cancel
           </button>
           <button
-            disabled={busy}
+            disabled={busy || !online}
             className="cursor-pointer rounded-xl bg-violet-600 px-5 py-3 text-white hover:bg-violet-700 disabled:opacity-60"
           >
             {busy ? 'Saving...' : 'Save'}
@@ -129,24 +133,33 @@ function CategoryForm({ editor, categories, userId, onSave, onClose }: FormProps
 }
 
 export default function Settings({ userId }: { userId: string }) {
+  const online = useOnlineStatus()
+  const [retry, setRetry] = useState(0)
+  const [loading, setLoading] = useState(true)
   const [categories, setCategories] = useState<Category[] | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (!online) return
     let active = true
+    setLoading(true)
+    setError('')
     getCategories(userId)
       .then((items) => {
         if (active) setCategories(items)
       })
       .catch((error) => {
-        if (active) setError(error.message)
+        if (active) setError(error instanceof Error ? error.message : 'Could not load categories.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
       })
     return () => {
       active = false
     }
-  }, [userId])
+  }, [userId, online, retry])
 
   async function remove(category: Category) {
     if (!window.confirm(`Delete "${category.name}"? This cannot be undone.`)) return
@@ -162,79 +175,81 @@ export default function Settings({ userId }: { userId: string }) {
     }
   }
 
-  if (!categories) {
-    return error ? <p role="alert">{error} Refresh to retry.</p> : <p role="status">Loading categories...</p>
-  }
-
   return (
     <section className="mt-6 space-y-4">
       <h2 className="text-lg font-semibold">Categories</h2>
       {error && (
         <p role="alert" className="text-rose-700 dark:text-rose-300">
-          {error}
+          {error}{' '}
+          <button disabled={!online} className="cursor-pointer underline" onClick={() => setRetry(retry + 1)}>
+            Retry
+          </button>
         </p>
       )}
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        {(['expense', 'income'] as const).map((type) => {
-          const items = categories.filter((item) => item.type === type)
-          return (
-            <section key={type} className="panel p-4 sm:p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-semibold">{type === 'expense' ? 'Expenses' : 'Income'}</h3>
-                <button
-                  aria-label={`Add ${type} category`}
-                  disabled={deleting}
-                  onClick={() => {
-                    setError('')
-                    setEditor({ type })
-                  }}
-                  className="flex cursor-pointer items-center gap-1 rounded-xl bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-700"
-                >
-                  <Plus size={16} /> Add
-                </button>
-              </div>
-              {!items.length && (
-                <p className="text-sm text-slate-600 dark:text-slate-400">No {type} categories yet.</p>
-              )}
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {items.map((item) => {
-                  const Icon = icons[item.icon ?? 'Tag'] ?? Tag
-                  return (
-                    <li key={item.id} className="flex items-center gap-2 py-2 text-sm">
-                      <Icon
-                        className="size-9 shrink-0 rounded-xl bg-slate-100 p-2 dark:bg-slate-800"
-                        style={{ color: item.color ?? undefined }}
-                        aria-hidden="true"
-                      />
-                      <span className="flex-1 wrap-anywhere font-medium">{item.name}</span>
-                      <button
-                        className="cursor-pointer rounded-lg p-2.5 hover:text-violet-500"
-                        disabled={deleting}
-                        aria-label={`Edit ${item.name}`}
-                        onClick={() => {
-                          setError('')
-                          setEditor({ type, category: item })
-                        }}
-                      >
-                        <Pencil size={17} />
-                      </button>
-                      <button
-                        className="cursor-pointer rounded-lg p-2.5 text-rose-600 dark:text-rose-400"
-                        disabled={deleting}
-                        aria-label={`Delete ${item.name}`}
-                        onClick={() => remove(item)}
-                      >
-                        <Trash2 size={17} />
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          )
-        })}
-      </div>
-      {editor && (
+      {online && loading && <p role="status">Loading categories...</p>}
+      {categories && !loading && !error && (
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          {(['expense', 'income'] as const).map((type) => {
+            const items = categories.filter((item) => item.type === type)
+            return (
+              <section key={type} className="panel p-4 sm:p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="font-semibold">{type === 'expense' ? 'Expenses' : 'Income'}</h3>
+                  <button
+                    aria-label={`Add ${type} category`}
+                    disabled={deleting || !online}
+                    onClick={() => {
+                      setError('')
+                      setEditor({ type })
+                    }}
+                    className="flex cursor-pointer items-center gap-1 rounded-xl bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-700"
+                  >
+                    <Plus size={16} /> Add
+                  </button>
+                </div>
+                {!items.length && (
+                  <p className="text-sm text-slate-600 dark:text-slate-400">No {type} categories yet.</p>
+                )}
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {items.map((item) => {
+                    const Icon = icons[item.icon ?? 'Tag'] ?? Tag
+                    return (
+                      <li key={item.id} className="flex items-center gap-2 py-2 text-sm">
+                        <Icon
+                          className="size-9 shrink-0 rounded-xl bg-slate-100 p-2 dark:bg-slate-800"
+                          style={{ color: item.color ?? undefined }}
+                          aria-hidden="true"
+                        />
+                        <span className="flex-1 wrap-anywhere font-medium">{item.name}</span>
+                        <button
+                          className="cursor-pointer rounded-lg p-2.5 hover:text-violet-500"
+                          disabled={deleting || !online}
+                          aria-label={`Edit ${item.name}`}
+                          onClick={() => {
+                            setError('')
+                            setEditor({ type, category: item })
+                          }}
+                        >
+                          <Pencil size={17} />
+                        </button>
+                        <button
+                          className="cursor-pointer rounded-lg p-2.5 text-rose-600 dark:text-rose-400"
+                          disabled={deleting || !online}
+                          aria-label={`Delete ${item.name}`}
+                          onClick={() => remove(item)}
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
+      )}
+      {categories && editor && (
         <CategoryForm
           editor={editor}
           userId={userId}

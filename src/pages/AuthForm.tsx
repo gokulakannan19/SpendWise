@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { submitAuth, type AuthPage } from '../services/auth'
+import { useOnlineStatus } from '../useOnlineStatus'
 
 const titles = {
   login: 'Log in',
@@ -15,6 +16,7 @@ interface AuthFormProps {
 }
 
 export default function AuthForm({ page, recoveryReady }: AuthFormProps) {
+  const online = useOnlineStatus()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -100,7 +102,7 @@ export default function AuthForm({ page, recoveryReady }: AuthFormProps) {
           </p>
         )}
         <button
-          disabled={busy}
+          disabled={busy || !online}
           className="w-full cursor-pointer rounded-xl bg-violet-600 px-4 py-3 font-semibold text-white hover:bg-violet-700 disabled:cursor-wait disabled:opacity-60"
         >
           {busy ? 'Please wait...' : forgot ? 'Send reset link' : titles[page]}

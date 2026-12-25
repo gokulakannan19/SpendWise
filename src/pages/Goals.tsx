@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useOnlineStatus } from '../useOnlineStatus'
 import { Pencil, Trash2 } from 'lucide-react'
 import SavingsForm, { type SavingsAction } from '../components/SavingsForm'
 import { formatINR, goalProgress, toPaise } from '../dashboardData'
@@ -7,6 +8,7 @@ import { displayDate } from '../services/transactions'
 import type { SavingsContribution, SavingsGoal } from '../types/database'
 
 function ContributionHistory({ goalId }: { goalId: string }) {
+  const online = useOnlineStatus()
   const [rows, setRows] = useState<SavingsContribution[]>([])
   const [offset, setOffset] = useState(0)
   const [hasMore, setHasMore] = useState(false)
@@ -56,11 +58,11 @@ function ContributionHistory({ goalId }: { goalId: string }) {
         ))}
       </ul>
       {loading ? (
-        <p role="status">Loading history...</p>
+        online && <p role="status">Loading history...</p>
       ) : error ? (
         <p role="alert">
           {error}{' '}
-          <button className="cursor-pointer underline" onClick={() => setRetry(retry + 1)}>
+          <button disabled={!online} className="cursor-pointer underline" onClick={() => setRetry(retry + 1)}>
             Retry
           </button>
         </p>
@@ -68,7 +70,11 @@ function ContributionHistory({ goalId }: { goalId: string }) {
         <p>No contributions yet.</p>
       ) : (
         hasMore && (
-          <button className="cursor-pointer underline" onClick={() => setOffset(rows.length)}>
+          <button
+            disabled={!online}
+            className="cursor-pointer underline"
+            onClick={() => setOffset(rows.length)}
+          >
             Load more
           </button>
         )
@@ -78,6 +84,7 @@ function ContributionHistory({ goalId }: { goalId: string }) {
 }
 
 export default function Goals() {
+  const online = useOnlineStatus()
   const [goals, setGoals] = useState<SavingsGoal[]>([])
   const [action, setAction] = useState<SavingsAction | null>(null)
   const [history, setHistory] = useState('')
@@ -88,6 +95,7 @@ export default function Goals() {
   const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
+    if (!online) return
     let active = true
     setLoading(true)
     setError('')
@@ -104,7 +112,7 @@ export default function Goals() {
     return () => {
       active = false
     }
-  }, [refresh])
+  }, [refresh, online])
 
   function reload(feedback: string) {
     setAction(null)
@@ -133,7 +141,7 @@ export default function Goals() {
         <h1 className="text-2xl font-bold">Savings goals</h1>
         <button
           className="cursor-pointer rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
-          disabled={loading || deleting || !!error}
+          disabled={!online || loading || deleting || !!error}
           onClick={() => setAction({ kind: 'Create goal' })}
         >
           Create goal
@@ -145,11 +153,11 @@ export default function Goals() {
         </p>
       )}
       {loading ? (
-        <p role="status">Loading goals...</p>
+        online && <p role="status">Loading goals...</p>
       ) : error ? (
         <p role="alert" className="text-rose-700 dark:text-rose-300">
           {error}{' '}
-          <button className="cursor-pointer underline" onClick={() => reload('')}>
+          <button disabled={!online} className="cursor-pointer underline" onClick={() => reload('')}>
             Retry
           </button>
         </p>
@@ -168,7 +176,7 @@ export default function Goals() {
                   <div className="flex">
                     <button
                       className="cursor-pointer p-3"
-                      disabled={deleting}
+                      disabled={!online || deleting}
                       aria-label={`Edit ${goal.name}`}
                       onClick={() => setAction({ kind: 'Edit goal', goal })}
                     >
@@ -176,7 +184,7 @@ export default function Goals() {
                     </button>
                     <button
                       className="cursor-pointer p-3 text-rose-600 dark:text-rose-400"
-                      disabled={deleting}
+                      disabled={!online || deleting}
                       aria-label={`Delete ${goal.name}`}
                       onClick={() => remove(goal)}
                     >
@@ -215,14 +223,14 @@ export default function Goals() {
                 </div>
                 <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
                   <button
-                    disabled={deleting}
+                    disabled={!online || deleting}
                     className="cursor-pointer rounded-xl bg-violet-600 px-4 py-3 text-white hover:bg-violet-700"
                     onClick={() => setAction({ kind: 'Add money', goal })}
                   >
                     Add money
                   </button>
                   <button
-                    disabled={deleting || current === 0n}
+                    disabled={!online || deleting || current === 0n}
                     className="cursor-pointer py-3 disabled:opacity-50"
                     onClick={() => setAction({ kind: 'Withdraw', goal })}
                   >
@@ -231,6 +239,7 @@ export default function Goals() {
                   <button
                     className="cursor-pointer py-3 text-violet-700 dark:text-violet-300"
                     aria-expanded={history === goal.id}
+                    disabled={!online}
                     onClick={() => setHistory(history === goal.id ? '' : goal.id)}
                   >
                     {history === goal.id ? 'Hide history' : 'History'}
