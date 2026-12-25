@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { LayoutDashboard, LogOut, Moon, Sun, Wallet } from 'lucide-react'
+import { LayoutDashboard, LogOut, Moon, Sun, Wallet, WifiOff } from 'lucide-react'
 import { Navigate, NavLink, Outlet, Route, Routes, useMatch } from 'react-router-dom'
 import { sections, settings } from './pages'
 import AuthForm from './pages/AuthForm'
 import { supabase } from './services/supabase'
 
 const Dashboard = lazy(() => import('./Dashboard'))
+const UpdateNotice = lazy(() => import('./components/UpdateNotice'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Transactions = lazy(() => import('./pages/Transactions'))
 const Budgets = lazy(() => import('./pages/Budgets'))
@@ -21,11 +22,22 @@ function prefersDarkMode() {
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(prefersDarkMode)
+  const [online, setOnline] = useState(navigator.onLine)
   const [userId, setUserId] = useState<string | null>()
   const [recoveryUserId, setRecoveryUserId] = useState<string | null>(null)
   const signedIn = Boolean(userId)
   const isDashboard = useMatch('/')
   const isReset = useMatch('/reset-password')
+
+  useEffect(() => {
+    const updateConnection = () => setOnline(navigator.onLine)
+    window.addEventListener('online', updateConnection)
+    window.addEventListener('offline', updateConnection)
+    return () => {
+      window.removeEventListener('online', updateConnection)
+      window.removeEventListener('offline', updateConnection)
+    }
+  }, [])
 
   useEffect(() => {
     // Supabase sends INITIAL_SESSION after restoring the stored session.
@@ -82,7 +94,18 @@ export default function App() {
   return (
     <div className={darkMode ? 'dark' : ''}>
       <div className="min-h-dvh bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50">
-        {userId === undefined ? (
+        <Suspense fallback={null}>
+          <UpdateNotice online={online} />
+        </Suspense>
+        {!online ? (
+          <main className="grid min-h-dvh place-items-center p-5">
+            <section role="status" className="panel max-w-sm space-y-3 p-6 text-center">
+              <WifiOff aria-hidden="true" className="mx-auto size-10 text-violet-600 dark:text-violet-300" />
+              <h1 className="text-xl font-bold">SpendWise is offline</h1>
+              <p>Reconnect to load your latest data. You can’t sign in or save changes while offline.</p>
+            </section>
+          </main>
+        ) : userId === undefined ? (
           <p role="status" className="grid min-h-dvh place-items-center">
             Checking your session...
           </p>
