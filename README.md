@@ -88,6 +88,14 @@ In **Settings → Categories**, add, edit or delete categories. Deleting every
 category does not restart setup. Categories used by transactions, recurring
 transactions or budgets must be unlinked before deletion.
 
+## Adding transactions
+
+Use **Add Expense** or **Add Income** on the dashboard. Select a matching
+category, enter a positive INR amount (up to 9,999,999,999.99) and check the
+local date in `DD/MM/YYYY` format. The form saves to Supabase using the
+signed-in account and a `YYYY-MM-DD` date. Verify the row in the Supabase
+Table Editor: dashboard totals and recent transactions still use sample data.
+
 ## Structure and routing
 
 - `src/main.tsx` starts React and React Router's browser router.
@@ -95,8 +103,9 @@ transactions or budgets must be unlinked before deletion.
 - `src/Dashboard.tsx` renders the monthly summary, budget, spending breakdown,
   quick actions, and five latest transactions at `/`.
 - `src/dashboardData.ts` provides sample transactions and calculates totals.
-  Savings are part of the available balance. The add buttons show a message
-  without changing any data.
+  Savings are part of the available balance.
+- `src/components/TransactionForm.tsx` is the shared income and expense modal.
+- `src/services/transactions.ts` validates and inserts transactions.
 - `src/pages.ts` defines the other routes, labels, icons, and descriptions.
 - `src/index.css` imports Tailwind CSS and defines shared styles.
 

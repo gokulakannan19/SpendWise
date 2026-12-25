@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import TransactionForm from './components/TransactionForm'
+import type { TransactionType } from './types/database'
 import {
   ArrowDownLeft, ArrowRight, ArrowUpRight, Bus, CalendarDays, Ellipsis,
   PiggyBank, Plus, ReceiptText, ShoppingBag, Utensils, Wallet,
@@ -63,23 +65,43 @@ function MonthlyBudget() {
   )
 }
 
-function QuickActions() {
+interface QuickActionsProps {
+  userId: string
+  categoriesReady: boolean
+}
+
+function QuickActions({ userId, categoriesReady }: QuickActionsProps) {
+  const [initialType, setInitialType] = useState<TransactionType | null>(null)
   const [message, setMessage] = useState('')
+
+  function openForm(type: TransactionType) {
+    setMessage('')
+    setInitialType(type)
+  }
 
   return (
     <section className="panel p-5">
       <h2 className="font-semibold">Quick Actions</h2>
-      <div className="mt-4 grid grid-cols-2 gap-2 text-xs font-semibold sm:text-sm">
+      <div className="mt-4 grid grid-cols-2 gap-2 text-xs font-semibold sm:text-sm [&_button:disabled]:opacity-60">
         <button className="flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-violet-600 py-3 text-white hover:bg-violet-700"
-          onClick={() => setMessage('Add Expense: Coming Soon')}>
+          disabled={!categoriesReady} onClick={() => openForm('expense')}>
           <Plus size={16} /> Add Expense
         </button>
         <button className="flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-violet-100 py-3 text-violet-800 hover:bg-violet-200"
-          onClick={() => setMessage('Add Income: Coming Soon')}>
+          disabled={!categoriesReady} onClick={() => openForm('income')}>
           <Plus size={16} /> Add Income
         </button>
       </div>
       <p role="status" className="mt-3 text-center text-sm empty:hidden">{message}</p>
+      {initialType && (
+        <TransactionForm userId={userId} initialType={initialType}
+          onClose={() => setInitialType(null)}
+          onSaved={type => {
+            setInitialType(null)
+            setMessage(type === 'income' ? 'Income saved.' : 'Expense saved.')
+          }}
+        />
+      )}
       <Link to="/transactions" className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-2 text-sm font-medium hover:text-violet-500 dark:border-slate-700">
         View Transactions <ArrowRight size={16} />
       </Link>
@@ -145,11 +167,11 @@ function RecentTransactions() {
   )
 }
 
-interface DashboardProps {
+interface DashboardProps extends QuickActionsProps {
   themeToggle: ReactNode
 }
 
-export default function Dashboard({ themeToggle }: DashboardProps) {
+export default function Dashboard({ themeToggle, userId, categoriesReady }: DashboardProps) {
   return (
     <div className="space-y-5">
       <header className="flex items-center justify-between">
@@ -166,7 +188,7 @@ export default function Dashboard({ themeToggle }: DashboardProps) {
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="grid gap-5">
           <MonthlyBudget />
-          <QuickActions />
+          <QuickActions userId={userId} categoriesReady={categoriesReady} />
         </div>
         <SpendingBreakdown />
       </div>

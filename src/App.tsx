@@ -215,7 +215,7 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
               path="/"
               element={
                 <Suspense fallback={<p role="status">Loading dashboard...</p>}>
-                  <Dashboard themeToggle={themeToggle} />
+                  <Dashboard themeToggle={themeToggle} userId={userId} categoriesReady={categoriesReady} />
                 </Suspense>
               }
             />
