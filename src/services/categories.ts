@@ -68,7 +68,8 @@ export async function createDefaultCategories(userId: string) {
     data: { user },
     error,
   } = await supabase.auth.getUser()
-  if (error || user?.id !== userId) throw new Error('Could not verify your account. Please sign in again.')
+  if (error || user?.id !== userId)
+    throw new Error('Could not verify your account. Check your connection and retry.')
   if (user.user_metadata.categories_initialized === true) return
 
   const existing = await getCategories(userId)

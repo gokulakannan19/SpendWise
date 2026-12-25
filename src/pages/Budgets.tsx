@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useOnlineStatus } from '../useOnlineStatus'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import BudgetCard from '../components/BudgetCard'
 import BudgetForm from '../components/BudgetForm'
@@ -22,17 +23,20 @@ interface MonthlyData {
 }
 
 export default function Budgets({ userId, month, onMonthChange }: BudgetsProps) {
+  const online = useOnlineStatus()
   const [data, setData] = useState<MonthlyData | null>(null)
   const [form, setForm] = useState<Budget | 'new' | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [refresh, setRefresh] = useState(0)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (!online) return
     const controller = new AbortController()
     async function load() {
-      setData(null)
+      setLoading(true)
       setError('')
       try {
         const [budgets, categories, summary] = await Promise.all([
@@ -51,11 +55,13 @@ export default function Budgets({ userId, month, onMonthChange }: BudgetsProps) 
       } catch (error) {
         if (!controller.signal.aborted)
           setError(error instanceof Error ? error.message : 'Could not load budgets.')
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
     load()
     return () => controller.abort()
-  }, [userId, month, refresh])
+  }, [userId, month, refresh, online])
 
   async function remove(budget: Budget, title: string) {
     if (!window.confirm(`Delete ${title} (${formatINR(toPaise(budget.amount))}) for ${monthKey(month)}?`))
@@ -86,7 +92,7 @@ export default function Budgets({ userId, month, onMonthChange }: BudgetsProps) 
             <button
               className="cursor-pointer p-3 hover:text-violet-500"
               aria-label={`Edit ${title}`}
-              disabled={deleting}
+              disabled={!online || deleting}
               onClick={() => setForm(budget)}
             >
               <Pencil size={17} />
@@ -94,7 +100,7 @@ export default function Budgets({ userId, month, onMonthChange }: BudgetsProps) 
             <button
               className="cursor-pointer p-3 text-rose-600 dark:text-rose-400"
               aria-label={`Delete ${title}`}
-              disabled={deleting}
+              disabled={!online || deleting}
               onClick={() => remove(budget, title)}
             >
               <Trash2 size={17} />
@@ -116,7 +122,7 @@ export default function Budgets({ userId, month, onMonthChange }: BudgetsProps) 
             aria-label="Budget month"
             min="1900-01"
             max="2100-12"
-            disabled={deleting}
+            disabled={!online || deleting}
             className="mt-2 bg-transparent dark:scheme-dark"
             value={monthKey(month)}
             onChange={(event) => {
@@ -129,7 +135,7 @@ export default function Budgets({ userId, month, onMonthChange }: BudgetsProps) 
           />
         </div>
         <button
-          disabled={!data || deleting}
+          disabled={!online || !data || loading || !!error || deleting}
           onClick={() => setForm('new')}
           className="flex cursor-pointer items-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60"
         >
@@ -144,13 +150,17 @@ export default function Budgets({ userId, month, onMonthChange }: BudgetsProps) 
       {error && (
         <p role="alert" className="text-rose-700 dark:text-rose-300">
           {error}{' '}
-          <button className="cursor-pointer underline" onClick={() => setRefresh((value) => value + 1)}>
+          <button
+            disabled={!online}
+            className="cursor-pointer underline"
+            onClick={() => setRefresh((value) => value + 1)}
+          >
             Retry
           </button>
         </p>
       )}
-      {!data && !error && <p role="status">Loading budgets...</p>}
-      {data && (
+      {online && loading && <p role="status">Loading budgets...</p>}
+      {data && !loading && !error && (
         <>
           {renderCard(data.budgets.find((item) => item.category_id === null))}
           <h2 className="text-lg font-semibold">Category budgets</h2>
@@ -159,21 +169,21 @@ export default function Budgets({ userId, month, onMonthChange }: BudgetsProps) 
           ) : (
             <p className="panel p-5">No category budgets yet. Use Add Budget to set an expense limit.</p>
           )}
-          {form && (
-            <BudgetForm
-              month={month}
-              categories={data.categories}
-              budget={form === 'new' ? undefined : form}
-              onClose={() => setForm(null)}
-              onSaved={(selected) => {
-                setForm(null)
-                setMessage('Budget saved.')
-                onMonthChange(selected)
-                setRefresh((value) => value + 1)
-              }}
-            />
-          )}
         </>
+      )}
+      {data && form && (
+        <BudgetForm
+          month={month}
+          categories={data.categories}
+          budget={form === 'new' ? undefined : form}
+          onClose={() => setForm(null)}
+          onSaved={(selected) => {
+            setForm(null)
+            setMessage('Budget saved.')
+            onMonthChange(selected)
+            setRefresh((value) => value + 1)
+          }}
+        />
       )}
     </div>
   )

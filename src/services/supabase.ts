@@ -15,4 +15,11 @@ if (!publishableKey.startsWith('sb_publishable_')) {
   throw new Error('VITE_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable key.')
 }
 
-export const supabase = createClient(supabaseUrl, publishableKey)
+export const supabase = createClient(supabaseUrl, publishableKey, {
+  global: {
+    async fetch(input, init) {
+      if (!navigator.onLine) throw new TypeError('You are offline. Reconnect and try again.')
+      return window.fetch(input, init)
+    },
+  },
+})

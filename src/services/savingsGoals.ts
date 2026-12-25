@@ -39,6 +39,7 @@ function goalValues(input: GoalInput) {
 export async function getSavingsGoals() {
   const userId = await currentUserId()
   const goals: SavingsGoal[] = []
+  let total: number | undefined
   // Do not silently undercount dashboard savings when Supabase caps the response.
   while (true) {
     const { data, count, error } = await supabase
@@ -50,11 +51,18 @@ export async function getSavingsGoals() {
       .range(goals.length, goals.length + 499)
       .returns<SavingsGoal[]>()
     if (error) throw savingsError(error.code)
-    goals.push(...data)
-    if (goals.length === count) return goals
-    if (count === null || !data.length || goals.length > count)
+    if (count === null || (total !== undefined && count !== total)) {
       throw new Error('Could not load all goals. Retry.')
+    }
+    total = count
+    goals.push(...data)
+    if (goals.length === count) break
+    if (!data.length || goals.length > count) throw new Error('Could not load all goals. Retry.')
   }
+  if (new Set(goals.map((goal) => goal.id)).size !== goals.length) {
+    throw new Error('Savings goals changed while loading. Please retry.')
+  }
+  return goals
 }
 
 export async function createSavingsGoal(input: GoalInput) {

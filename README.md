@@ -3,11 +3,16 @@
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
 and dark themes. Settings manages categories in Supabase. Goals tracks savings
-deposits and withdrawals. Offline PWA support is not implemented yet.
+deposits and withdrawals. SpendWise is installable as a progressive web app.
 
 ## Getting started
 
-With Node.js 22 LTS and npm installed, run these commands from the project root:
+Use Node.js 22 LTS (22.6 or newer). With nvm, run `nvm install` once from
+the project root, then `nvm use` in each new terminal to select the version
+in `.nvmrc`. Node 18 fails during service worker generation with
+`ReferenceError: crypto is not defined`.
+
+From the project root, run:
 
 ```sh
 npm ci
@@ -17,6 +22,52 @@ npm run dev
 Configure Supabase below before opening the local URL printed by Vite.
 Run `npm run build` to type-check and build the app, then `npm run preview`
 to serve the production build locally.
+
+## Install SpendWise
+
+Use the production build over HTTPS, or `localhost` for desktop testing.
+The development server does not register a service worker. On Android, use
+an HTTPS deployment rather than your computer's HTTP network address.
+
+- **Android Chrome:** Open SpendWise, then choose **Add to Home screen → Install**
+  or **Install app** from the browser menu.
+- **Desktop Chrome:** Use the address bar install icon or **Cast, save and
+  share → Install SpendWise** in the menu.
+- **Desktop Edge:** Use the address bar install icon or **Apps → Install this
+  site as an app** in the menu.
+
+Menu wording varies. Launch SpendWise from the home screen or app launcher
+and check that it opens in its own window without the normal browser tabs.
+If desktop Chrome opens a tab instead, enable **Open as window** for
+SpendWise in `chrome://apps`.
+
+### Offline behavior and updates
+
+After the first online visit, the service worker precaches the app HTML,
+bundled scripts, styles, manifest and icons. It does not cache Supabase
+requests, authentication responses or financial data. When the browser
+reports it is offline, SpendWise displays a banner and disables network
+actions. Previously loaded data may be out of date. Open forms keep their
+inputs in memory across connection changes and failed saves, but not after
+closing the form or reloading the page. No changes are queued or synchronized.
+
+Reconnecting refreshes the active page without submitting drafts. Browser
+connectivity does not guarantee Supabase is reachable. Use **Retry** if a
+load fails. For a failed save, check the error and retry from the same form.
+New transactions reuse their ID on retry to avoid a duplicate if the first
+request succeeded but its response was lost.
+
+To test, run `npm run build` and `npm run preview`, open the preview and
+check **DevTools → Application → Service Workers**. Reload once, enable
+**Offline** in DevTools with an expense form open. Verify **Save** is
+disabled and reconnect without refreshing. Check that the inputs remain
+and nothing was submitted. Reload `/transactions` offline to check that
+the shell opens without retrieving financial records. **Cache Storage**
+should contain only static files.
+
+When **Update Available** appears, finish saving before choosing **Reload**.
+Choose **Dismiss** to keep working. To test, deploy a changed production
+build at the same origin and check for an update in the Service Workers panel.
 
 ## Supabase configuration
 
@@ -140,8 +191,8 @@ The dashboard reloads after a save, when returning from history, and when
 the browser tab becomes active. Savings shows current balances across all
 goals and active/completed counts, independent of the selected month and
 monthly net income.
-Run `node --experimental-strip-types --test tests/*.test.mjs` with
-Node 22.6+ to check the calculations without a database.
+Run `npm test` with Node 22.6+ to check calculations, input validation and
+report pagination without a database.
 
 ## Analytics and reports
 

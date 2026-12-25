@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useOnlineStatus } from '../useOnlineStatus'
 import { Download } from 'lucide-react'
 import {
   Bar,
@@ -100,7 +101,13 @@ function Trends({ report }: { report: Report }) {
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={report.daily} accessibilityLayer>
               <CartesianGrid vertical={false} strokeOpacity={0.25} />
-              <XAxis stroke="currentColor" dataKey="day" tickFormatter={displayDate} fontSize={11} minTickGap={12} />
+              <XAxis
+                stroke="currentColor"
+                dataKey="day"
+                tickFormatter={displayDate}
+                fontSize={11}
+                minTickGap={12}
+              />
               <YAxis stroke="currentColor" tickFormatter={axisAmount} fontSize={11} width={56} />
               {tooltip}
               <Legend />
@@ -196,6 +203,7 @@ function Comparison({ comparison }: Pick<Report, 'comparison'>) {
 }
 
 export default function Analytics({ userId }: { userId: string }) {
+  const online = useOnlineStatus()
   const [preset, setPreset] = useState('1')
   const [range, setRange] = useState(() => calendarRange(new Date(), 1))
   const [report, setReport] = useState<Report | null>(null)
@@ -212,6 +220,7 @@ export default function Analytics({ userId }: { userId: string }) {
   useEffect(() => {
     setReport(null)
     setError('')
+    if (!online) return
     if (range.from.length !== 10 || range.to.length !== 10 || range.from > range.to) {
       setError('Choose both dates, with the end date on or after the start date.')
       return
@@ -226,7 +235,7 @@ export default function Analytics({ userId }: { userId: string }) {
           setError(error instanceof Error ? error.message : 'Could not load the report.')
       })
     return () => controller.abort()
-  }, [userId, range, retry])
+  }, [userId, range, retry, online])
 
   return (
     <div className="space-y-5">
@@ -240,7 +249,8 @@ export default function Analytics({ userId }: { userId: string }) {
           <Download size={16} /> Export CSV
         </button>
       </header>
-      <section
+      <fieldset
+        disabled={!online}
         aria-label="Report dates"
         className="transaction-form panel flex flex-wrap items-end gap-4 p-4"
       >
@@ -281,8 +291,8 @@ export default function Analytics({ userId }: { userId: string }) {
             {displayDate(range.from)} to {displayDate(range.to)}
           </p>
         )}
-      </section>
-      {error ? (
+      </fieldset>
+      {!online ? null : error ? (
         <p role="alert" className="text-rose-700 dark:text-rose-300">
           {error}{' '}
           <button className="cursor-pointer underline" onClick={() => setRetry((value) => value + 1)}>

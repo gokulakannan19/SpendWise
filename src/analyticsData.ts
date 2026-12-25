@@ -72,7 +72,7 @@ export function summarizeReport(rows: DashboardRow[], range: DateRange) {
 function csvText(value: string | null) {
   const text = value ?? ''
   // Quoting alone does not stop spreadsheets from evaluating formulas.
-  const safe = /^[\s\u0000-\u001f]*[=+@-]|^[\t\r\n]/.test(text) ? `'${text}` : text
+  const safe = /^[\s\p{Cc}]*[=+@-]|^[\t\r\n]/u.test(text) ? `'${text}` : text
   return `"${safe.replaceAll('"', '""')}"`
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useOnlineStatus } from './useOnlineStatus'
 import { Link } from 'react-router-dom'
 import TransactionForm from './components/TransactionForm'
 import type { Budget, TransactionType } from './types/database'
@@ -46,11 +47,7 @@ function SummaryCards({ income, spent, balance }: DashboardData) {
             {label}
           </dt>
           <dd className="mt-3 wrap-anywhere text-xl font-bold tracking-tight sm:text-2xl">
-            {value === null ? (
-              <SavingsSummary />
-            ) : (
-              formatINR(value)
-            )}
+            {value === null ? <SavingsSummary /> : formatINR(value)}
           </dd>
         </div>
       ))}
@@ -59,11 +56,13 @@ function SummaryCards({ income, spent, balance }: DashboardData) {
 }
 
 function SavingsSummary() {
+  const [retry, setRetry] = useState(0)
   const [summary, setSummary] = useState<ReturnType<typeof summarizeSavings>>()
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
+    setError('')
     getSavingsGoals()
       .then((goals) => {
         if (active) setSummary(summarizeSavings(goals))
@@ -74,12 +73,17 @@ function SavingsSummary() {
     return () => {
       active = false
     }
-  }, [])
+  }, [retry])
 
   if (!summary) {
     return (
       <span className="block text-sm font-medium tracking-normal" role={error ? 'alert' : 'status'}>
-        {error || 'Loading savings...'}
+        {error || 'Loading savings...'}{' '}
+        {error && (
+          <button className="cursor-pointer underline" onClick={() => setRetry(retry + 1)}>
+            Retry
+          </button>
+        )}
       </span>
     )
   }
@@ -262,11 +266,13 @@ function RecentTransactions({ recent }: Pick<DashboardData, 'recent'>) {
 }
 
 function MonthlyBudget({ month, spent }: { month: Date; spent: bigint }) {
+  const [retry, setRetry] = useState(0)
   const [budget, setBudget] = useState<Budget | null>()
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
+    setError('')
     getBudgets(month.getMonth() + 1, month.getFullYear(), true)
       .then((items) => {
         if (active) setBudget(items[0] ?? null)
@@ -277,15 +283,15 @@ function MonthlyBudget({ month, spent }: { month: Date; spent: bigint }) {
     return () => {
       active = false
     }
-  }, [month])
+  }, [month, retry])
 
   if (error)
     return (
       <p role="alert" className="panel p-5">
         {error}{' '}
-        <Link to="/budgets" className="underline">
-          View budgets
-        </Link>
+        <button className="cursor-pointer underline" onClick={() => setRetry(retry + 1)}>
+          Retry
+        </button>
       </p>
     )
   if (budget === undefined)
@@ -319,6 +325,7 @@ export default function Dashboard({
   month,
   onMonthChange,
 }: DashboardProps) {
+  const online = useOnlineStatus()
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
@@ -329,7 +336,7 @@ export default function Dashboard({
 
   useEffect(() => {
     function onVisible() {
-      if (document.visibilityState === 'visible') reload()
+      if (navigator.onLine && document.visibilityState === 'visible') reload()
     }
     window.addEventListener('focus', onVisible)
     document.addEventListener('visibilitychange', onVisible)
@@ -343,6 +350,7 @@ export default function Dashboard({
     const controller = new AbortController()
     setData(null)
     setError('')
+    if (!online) return
     getDashboardData(userId, month, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) setData(result)
@@ -352,14 +360,14 @@ export default function Dashboard({
           setError(error instanceof Error ? error.message : 'Could not load dashboard.')
       })
     return () => controller.abort()
-  }, [userId, month, refresh])
+  }, [userId, month, refresh, online])
 
   return (
     <div className="space-y-5">
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Welcome back!</h1>
-          <div className="mt-1 flex items-center text-sm font-medium">
+          <fieldset disabled={!online} className="mt-1 flex items-center text-sm font-medium">
             <button
               aria-label="Previous month"
               className="cursor-pointer p-2 hover:text-violet-500"
@@ -386,11 +394,11 @@ export default function Dashboard({
             >
               <ChevronRight size={18} />
             </button>
-          </div>
+          </fieldset>
         </div>
         {themeToggle}
       </header>
-      {data ? (
+      {!online ? null : data ? (
         <SummaryCards {...data} />
       ) : error ? (
         <p className="panel p-5 text-rose-700 dark:text-rose-300" role="alert">
@@ -408,7 +416,7 @@ export default function Dashboard({
         <div className="space-y-5">
           {data && <MonthlyBudget month={month} spent={data.spent} />}
           {data && <MonthlyTrends trends={data.trends} />}
-          <QuickActions userId={userId} categoriesReady={categoriesReady} onRefresh={reload} />
+          <QuickActions userId={userId} categoriesReady={categoriesReady && online} onRefresh={reload} />
         </div>
         {data && <SpendingBreakdown breakdown={data.breakdown} />}
       </div>

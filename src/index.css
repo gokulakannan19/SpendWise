@@ -6,6 +6,12 @@ body {
   font-family: system-ui, sans-serif;
 }
 
+@layer base {
+  button:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+}
+
 @layer components {
   .transaction-form label {
     @apply block text-sm font-medium;

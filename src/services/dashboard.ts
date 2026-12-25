@@ -69,5 +69,9 @@ export async function getReportRows(
     if (!data.length || rows.length > count)
       throw new Error('Could not load the full transaction history. Please retry.')
   }
+  // Editing a date between pages can shift a row without changing the count.
+  if (new Set(rows.map((row) => row.id)).size !== rows.length) {
+    throw new Error('Transactions changed while loading. Please retry.')
+  }
   return rows
 }

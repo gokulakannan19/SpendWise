@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { getCategories } from '../services/categories'
+import { useOnlineStatus } from '../useOnlineStatus'
+import OfflineBanner from './OfflineBanner'
 import { createTransaction, displayDate, paymentMethods, updateTransaction } from '../services/transactions'
 import type { Category, Transaction, TransactionType } from '../types/database'
 
@@ -19,6 +21,10 @@ export default function TransactionForm({
   onSaved,
 }: TransactionFormProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const online = useOnlineStatus()
+  const [retry, setRetry] = useState(0)
+  // A retry after a lost response must not insert the same transaction twice.
+  const [transactionId] = useState(() => transaction?.id ?? crypto.randomUUID())
   const [type, setType] = useState(initialType)
   const [categoryId, setCategoryId] = useState(transaction?.category_id ?? '')
   const [categories, setCategories] = useState<Category[] | null>(null)
@@ -29,18 +35,24 @@ export default function TransactionForm({
 
   useEffect(() => {
     dialog.current?.showModal()
+  }, [])
+
+  useEffect(() => {
+    if (!online) return
     let active = true
+    setLoadError('')
+    setCategories(null)
     getCategories(userId)
       .then((items) => {
         if (active) setCategories(items)
       })
       .catch(() => {
-        if (active) setLoadError('Could not load categories. Close and reopen the form to retry.')
+        if (active) setLoadError('Could not load categories. Check your connection.')
       })
     return () => {
       active = false
     }
-  }, [userId])
+  }, [userId, online, retry])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -58,7 +70,7 @@ export default function TransactionForm({
         paymentMethod: String(form.get('paymentMethod') ?? ''),
       }
       if (transaction) await updateTransaction(transaction.id, input)
-      else await createTransaction(input)
+      else await createTransaction(input, transactionId)
       onSaved(type)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not save the transaction.')
@@ -73,6 +85,7 @@ export default function TransactionForm({
       onCancel={(event) => (saving ? event.preventDefault() : onClose())}
       className="panel m-auto max-h-[90dvh] w-full max-w-md overflow-y-auto p-5 text-inherit shadow-lg backdrop:bg-slate-950/50 sm:p-6"
     >
+      {!online && <OfflineBanner />}
       <h2 id="transaction-title" className="text-xl font-bold">
         {transaction ? 'Edit transaction' : 'Add transaction'}
       </h2>
@@ -121,10 +134,18 @@ export default function TransactionForm({
           </label>
           {loadError && (
             <p role="alert" className="text-rose-700 dark:text-rose-300">
-              {loadError}
+              {loadError}{' '}
+              <button
+                type="button"
+                disabled={!online}
+                className="cursor-pointer underline"
+                onClick={() => setRetry(retry + 1)}
+              >
+                Retry
+              </button>
             </p>
           )}
-          {!categories && !loadError && <p role="status">Loading categories...</p>}
+          {online && !categories && !loadError && <p role="status">Loading categories...</p>}
           {categories && !matching.length && <p role="status">Add an {type} category in Settings first.</p>}
           <label>
             Description (optional)
@@ -162,7 +183,7 @@ export default function TransactionForm({
               Cancel
             </button>
             <button
-              disabled={saving || !matching.length}
+              disabled={!online || saving || !matching.length}
               className="cursor-pointer rounded-xl bg-violet-600 px-6 py-3 text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Save'}

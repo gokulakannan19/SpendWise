@@ -87,7 +87,7 @@ export async function currentUserId() {
     data: { user },
     error,
   } = await supabase.auth.getUser()
-  if (error || !user) throw new Error('Could not verify your account. Please sign in again.')
+  if (error || !user) throw new Error('Could not verify your account. Check your connection and retry.')
   return user.id
 }
 
@@ -121,9 +121,10 @@ async function transactionValues(input: TransactionInput) {
   }
 }
 
-export async function createTransaction(input: TransactionInput) {
+export async function createTransaction(input: TransactionInput, id: string) {
   const values = await transactionValues(input)
-  const { error } = await supabase.from('transactions').insert(values)
+  const { error } = await supabase.from('transactions').insert({ ...values, id })
+  if (error?.code === '23505') throw new Error('This transaction was already saved. Check your history.')
   if (error) throw transactionError(error.code)
 }
 
