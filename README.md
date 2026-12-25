@@ -23,6 +23,9 @@ Configure Supabase below before opening the local URL printed by Vite.
 Run `npm run build` to type-check and build the app, then `npm run preview`
 to serve the production build locally.
 
+For Cloudflare Pages with a separate Supabase project, follow the
+[staging deployment and recovery checklist](docs/staging-deployment.md).
+
 ## Install SpendWise
 
 Use the production build over HTTPS, or `localhost` for desktop testing.

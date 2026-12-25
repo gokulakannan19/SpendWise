@@ -26,4 +26,5 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 
-docs/
+docs/*
+!docs/staging-deployment.md
