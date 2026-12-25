@@ -73,7 +73,7 @@ test('CSV preserves decimal amounts, quotes, Unicode and newlines and neutralize
     reportCsv([item]),
     `\uFEFFDate,Type,Category,Description,Amount,Payment Method\r\n2024-01-01,expense,"Tea, ""₹""","a\nb",10.20,"'@test"`,
   )
-  for (const text of ['=1', '  +1', '-1', '\t@x', '\r=1', '\n=2']) {
+  for (const text of ['=1', '  +1', '-1', '\t@x', '\r=1', '\n=2', '\u001f=1', '\u0085+1']) {
     assert.ok(reportCsv([{ ...item, description: text }]).includes(`,"'${text}",`))
   }
 })

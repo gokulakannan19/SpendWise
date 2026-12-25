@@ -191,8 +191,8 @@ The dashboard reloads after a save, when returning from history, and when
 the browser tab becomes active. Savings shows current balances across all
 goals and active/completed counts, independent of the selected month and
 monthly net income.
-Run `node --experimental-strip-types --test tests/*.test.mjs` with
-Node 22.6+ to check the calculations without a database.
+Run `npm test` with Node 22.6+ to check calculations, input validation and
+report pagination without a database.
 
 ## Analytics and reports
 
