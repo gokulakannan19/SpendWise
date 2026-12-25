@@ -1,26 +1,31 @@
 # SpendWise
 
-SpendWise is a planned progressive web app (PWA) for tracking personal expenses
-and visualizing spending trends.
+SpendWise is a personal expense tracker built with React and TypeScript.
+The initial version includes a dashboard, responsive navigation, and light
+and dark themes. Transactions, Budgets, Analytics, Goals, and Settings are
+placeholder pages. Data storage, authentication, and offline PWA support
+are not implemented yet.
 
-## Project status
+## Getting started
 
-The repository currently contains project documentation only. There is no
-application to install, run, or test yet.
+With Node.js 22 LTS and npm installed, run these commands from the project root:
 
-## Planned technology stack
+```sh
+npm ci
+npm run dev
+```
 
-| Purpose | Technology |
-| --- | --- |
-| User interface | React, TypeScript, and Tailwind CSS |
-| Development and builds | Vite |
-| Authentication | Supabase Auth |
-| Database | Supabase PostgreSQL with Row Level Security |
-| Browser storage | IndexedDB via Dexie.js |
-| Spending charts | Recharts |
+Open the local URL printed by Vite. No environment variables are required.
+Run `npm run build` to type-check and build the app, then `npm run preview`
+to serve the production build locally.
 
-## Local configuration
+## Structure and routing
 
-Keep local settings in `.env.local`. Vite exposes `VITE_` variables to the
-browser, so use only a Supabase publishable key in the frontend. Never put a
-Supabase secret or service role key in client code.
+- `src/main.tsx` starts React and React Router's browser router.
+- `src/App.tsx` keeps the layout and theme in place while routes change.
+- `src/Dashboard.tsx` renders the home page at `/`.
+- `src/pages.ts` defines the other routes, labels, icons, and descriptions.
+- `src/index.css` imports Tailwind CSS and defines shared styles.
+
+Unknown paths redirect to `/`. When deploying, configure the host to serve
+`index.html` for app routes so direct links work on refresh.
