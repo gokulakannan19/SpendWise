@@ -3,8 +3,8 @@
 SpendWise is a personal expense tracker built with React and TypeScript.
 The app includes email and password authentication, a dashboard, responsive navigation, and light
 and dark themes. Transactions, Budgets, Analytics, Goals, and Settings are
-placeholder pages. Financial data storage and offline PWA support
-are not implemented yet.
+placeholder pages. The database schema is ready, but the UI still uses sample
+financial data. Offline PWA support is not implemented yet.
 
 ## Getting started
 
@@ -53,6 +53,27 @@ the dashboard to check session restoration, then log out. From `/login`, use
 **Forgot password?** to request a fresh link and choose a new password.
 The dashboard still uses sample data. Route guards control only what the UI
 shows; database authorization requires Row Level Security policies.
+
+## Database setup
+
+Use Supabase PostgreSQL 15 or newer. In a new development project, run the
+[migration](supabase/migrations/20261225000000_create_spendwise_tables.sql)
+once in the SQL Editor. Alternatively, with the Supabase CLI linked to the
+intended project, review `supabase db push --dry-run` before `supabase db push`.
+Use one method, not both.
+
+The five tables use authenticated owner-only policies. Transactions and
+recurring transactions must match their category's owner and type. Budgets
+use a null category for the monthly total or an expense category for a
+category limit. PostgreSQL generates the budget's `category_type`; omit
+it from writes. [Row interfaces](src/types/database.ts) describe query results.
+
+To verify RLS, run the entire [SQL test](supabase/tests/spendwise.sql) as
+`postgres` in the SQL Editor of a **disposable development project** after
+applying the migration. It creates two temporary users, switches to the
+`authenticated` role, checks visibility, writes and constraints, then rolls
+back. Success means the script finishes without an exception. A plain query
+as `postgres` does not test RLS because the role can bypass it.
 
 ## Structure and routing
 
