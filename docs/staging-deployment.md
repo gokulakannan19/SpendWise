@@ -1,6 +1,6 @@
 # SpendWise staging deployment
 
-**Status: prepared, not deployed.** All hosted checks below are pending. Use
+**Status: deployed; [staging verification](./staging-verification.md) is partial.** Use
 synthetic financial records and test inboxes only. Never connect this site to
 production, even temporarily. Stop if you cannot verify the target project.
 

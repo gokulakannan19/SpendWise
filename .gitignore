@@ -28,3 +28,5 @@ Thumbs.db
 
 docs/*
 !docs/staging-deployment.md
+!docs/staging-verification.md
+!docs/final-staging-signoff.md
