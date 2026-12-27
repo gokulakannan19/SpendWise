@@ -30,8 +30,8 @@ environment, not in a production application's settings or shared previews:
 | --- | --- |
 | `VITE_SUPABASE_URL` | Connect: `https://<staging-ref>.supabase.co` |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Settings > API Keys: publishable key beginning `sb_publishable_` |
+| `VITE_FEEDBACK_FORM_URL` | Optional public [Microsoft Forms response link](../README.md#feedback-optional); leave blank to disable feedback |
 
-These are the only two app variables read by the [client](../src/services/supabase.ts).
 Treat every `VITE_` value as public. Never supply private keys, service-role
 credentials, database passwords or user tokens to Pages. Do not upload local
 environment files. Keep `.env.local` ignored; only [.env.example](../.env.example)
@@ -99,6 +99,7 @@ Do not mix this manual method with CLI pushes.
 1. [Base tables, constraints and ownership policies](../supabase/migrations/20261225000000_create_spendwise_tables.sql)
 2. [Savings ledger, grants and balance trigger](../supabase/migrations/20261225010000_create_savings_contributions.sql)
 3. [Manual recording RPC and schedule guard](../supabase/migrations/20261225020000_record_recurring_transaction.sql)
+4. [Authenticated account deletion](../supabase/migrations/20261226000000_delete_my_account.sql)
 
 Inspect Dashboard policies and grants against these migrations:
 
@@ -109,6 +110,10 @@ Inspect Dashboard policies and grants against these migrations:
   inserts only. The balance trigger function is not client-callable.
 - `record_recurring_transaction` is executable by `authenticated`, not anonymous
   users. Confirm the Data API exposes it.
+- `delete_my_account` accepts only confirmation, not a target ID. Confirm
+  anonymous execution is denied and all six owner foreign keys cascade on
+  Auth deletion. Follow the [privacy checks](../README.md#privacy-and-account-controls)
+  only with disposable accounts in an isolated project.
 
 Administrator visibility or the local SQL suite is **not** evidence of hosted
 authorization. Complete the following real-session checks.

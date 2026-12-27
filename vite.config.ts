@@ -29,7 +29,7 @@ export default defineConfig({
         globPatterns: ['index.html', 'assets/**/*.{js,css,svg,png,webp,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackAllowlist: [
-          /^\/(?:login|signup|forgot-password|reset-password|transactions|budgets|analytics|goals|settings)?\/?(?:\?|$)/,
+          /^\/(?:login|signup|privacy|forgot-password|reset-password|transactions|budgets|analytics|goals|settings)?\/?(?:\?|$)/,
         ],
       },
     }),

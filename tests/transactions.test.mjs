@@ -15,6 +15,52 @@ const config = {
 }
 const { parseAmount, parseDate } = (await runnerImport('./src/services/transactions.ts', config)).module
 const { getReportRows } = (await runnerImport('./src/services/dashboard.ts', config)).module
+const { exportMyData, deleteMyAccount } = (await runnerImport('./src/services/account.ts', config)).module
+
+test('exports all six tables across capped pages with ownership, IDs and timestamps intact', async (t) => {
+  const tables = ['categories', 'transactions', 'budgets', 'recurring_transactions', 'savings_goals', 'savings_contributions']
+  const rows = [
+    { user_id: 'owner', id: 'a', created_at: '2026-12-26T01:00:00Z' },
+    { user_id: 'owner', id: 'b', category_id: 'a', amount: 12.50 },
+  ]
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const { searchParams } = new URL(url)
+    assert.equal(searchParams.get('user_id'), 'eq.owner')
+    assert.equal(searchParams.get('order'), 'id.asc')
+    const offset = Number(searchParams.get('offset'))
+    return Response.json([rows[offset]], { headers: { 'Content-Range': `${offset}-${offset}/2` } })
+  })
+  const result = await exportMyData('owner', new AbortController().signal)
+  assert.ok(Date.parse(result.exported_at))
+  for (const table of tables) assert.deepEqual(result[table], rows)
+})
+
+test('rejects another owner, overlapping pages and incomplete exports', async (t) => {
+  const row = { user_id: 'owner', id: 'a' }
+  const fetch = t.mock.method(globalThis, 'fetch')
+  for (const second of [[{ id: 'b', user_id: 'other' }], [row], []]) {
+    const pages = [[row], second]
+    fetch.mock.mockImplementation(async () =>
+      Response.json(pages.shift(), { headers: { 'Content-Range': '0-0/2' } }))
+    await assert.rejects(exportMyData('owner', new AbortController().signal), /verify|incomplete/)
+  }
+})
+
+test('requires confirmation, sends no target ID and rejects failed or unconfirmed deletion', async (t) => {
+  const responses = [
+    Response.json({ code: 'PT401' }, { status: 401 }),
+    Response.json(false),
+  ]
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(new URL(url).pathname, '/rest/v1/rpc/delete_my_account')
+    assert.deepEqual(JSON.parse(init.body), { confirmation: 'DELETE' })
+    return responses.shift()
+  })
+  await assert.rejects(deleteMyAccount(''), /Type DELETE/)
+  assert.equal(fetch.mock.callCount(), 0)
+  await assert.rejects(deleteMyAccount('DELETE'), /log in with your password/)
+  await assert.rejects(deleteMyAccount('DELETE'), /Could not confirm/)
+})
 
 test('accepts paise and the database limit but rejects rounding, overflow and invalid amounts', () => {
   assert.equal(parseAmount(' .01 '), 0.01)

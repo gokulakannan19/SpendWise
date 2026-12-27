@@ -112,8 +112,9 @@ shows; database authorization requires Row Level Security policies.
 Use Supabase PostgreSQL 15 or newer. Review the migrations before applying
 them in the SQL Editor. For a new project, run the
 [initial migration](supabase/migrations/20261225000000_create_spendwise_tables.sql)
-then the [savings migration](supabase/migrations/20261225010000_create_savings_contributions.sql)
-and the [manual recording migration](supabase/migrations/20261225020000_record_recurring_transaction.sql).
+then the [savings migration](supabase/migrations/20261225010000_create_savings_contributions.sql),
+[manual recording migration](supabase/migrations/20261225020000_record_recurring_transaction.sql)
+and [account deletion migration](supabase/migrations/20261226000000_delete_my_account.sql).
 For an existing project, review and run only missing migrations in order.
 Alternatively, with the Supabase CLI linked to the
 intended project, review `supabase db push --dry-run` before `supabase db push`.
@@ -131,6 +132,51 @@ applying all migrations. It creates two temporary users, switches to the
 `authenticated` role, checks visibility, writes and constraints, then rolls
 back. Success means the script finishes without an exception. A plain query
 as `postgres` does not test RLS because the role can bypass it.
+
+## Feedback (optional)
+
+In Microsoft Forms, choose **Collect responses** and copy the HTTPS response
+link, not the edit link. Allow your beta testers to respond and avoid recording
+names or requesting personal or financial details. Use the same link for
+everyone, without prefilled answers, user identifiers or access tokens.
+
+Set `VITE_FEEDBACK_FORM_URL` in `.env.local` to that link and restart Vite.
+For hosted builds, set it before building. Supported hosts are `forms.office.com`,
+`forms.cloud.microsoft`, `forms.microsoft.com` and `forms.office365.com`.
+**Settings > Send Feedback** opens the configured link in a new tab without
+adding app data or sending a referrer. Leave it blank to show an unavailable
+message instead.
+
+## Privacy and account controls
+
+The public `/privacy` page is linked from signup and Settings. Before inviting
+users, confirm the hosting region, retention and backup practices, and developer
+email in [PrivacyPolicy.tsx](src/pages/PrivacyPolicy.tsx).
+
+**Settings > Export My Data** downloads JSON with `exported_at` and arrays
+named after the six financial tables, including IDs, relationships and dates.
+It does not export Auth credentials. Keep the file private. Avoid edits on
+other devices during export: paged reads are not a single database snapshot.
+
+**Settings > Delete Account** requires typing `DELETE` and submitting the
+warning dialog within five minutes of a password login. A token refresh does
+not count. The database function checks the signed-in identity, session and
+password authentication timestamp, then removes the Auth row. Existing
+foreign keys cascade to all six tables in the same transaction. No client
+admin key or Edge Function is needed. On success the app signs out locally.
+
+Test only in an isolated disposable Supabase project with two disposable users:
+
+1. Check `/privacy` from signup and Settings. Create distinct records in all
+   six tables for both users. Include more transactions than the API page cap.
+2. Export as A and compare IDs, counts, references and timestamps. No B rows
+   should appear. Test a failed page request: no partial file should download.
+3. Cancel deletion and try incorrect confirmation. After five minutes, confirm
+   again: expect a new login request and no changes. A failed database request
+   must not sign the user out as if deletion succeeded.
+4. Log out and back in as A, confirm deletion, and expect `/login`. Verify A
+   cannot sign in, A's Auth and six table rows are gone, and B can still sign
+   in and see unchanged records. Never use real accounts for this test.
 
 ## Category management
 
