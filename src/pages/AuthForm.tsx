@@ -65,6 +65,11 @@ export default function AuthForm({ page, recoveryReady }: AuthFormProps) {
   return (
     <>
       <h1 className="text-2xl font-bold">{titles[page]}</h1>
+      {page === 'signup' && (
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          SpendWise is currently in beta. Some features may change.
+        </p>
+      )}
       {forgot && <p>Enter your email to receive a password reset link.</p>}
       <form className="space-y-4" onSubmit={handleSubmit}>
         {!reset && (
