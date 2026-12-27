@@ -8,16 +8,16 @@ created in this phase. The signup notice is informational, not access control.
 
 | Area | Evidence and remaining gate |
 | --- | --- |
-| Registration and Auth | BLOCKED. No invitation gate yet. Earlier [staging verification](./staging-verification.md) recorded recovery but not confirmation delivery or natural session renewal. Repeat on beta, including existing-user login. |
+| Registration and Auth | BLOCKED. The [invitation gate](./invite-only-registration.md) needs manual installation, activation and verification. Earlier [staging verification](./staging-verification.md) recorded recovery but not confirmation delivery or natural session renewal. Repeat on beta, including existing-user login. |
 | Privacy | Public page accessible locally and on staging. BLOCKED until developer contact, hosting region, retention and backup deletion details are confirmed and published. Identify Microsoft Forms as the external feedback destination and explain its actual collection settings. |
 | Deletion, export and isolation | Local SQL assertions passed with simulated Auth identities in disposable PostgreSQL. Local Node tests covered export paging, ownership and errors. BLOCKED pending real two-account checks against the beta project. |
 | Financial integrity | Local regression tests passed. Hosted concurrency, reconciliation, API row limits and backup recovery remain unverified. The [earlier sign-off](./final-staging-signoff.md) also recorded a failed preview migration check; reconcile its target before reusing any deployment workflow. |
 | Feedback | Staging configuration fixed. The live entry and worker reference `AccountSettings-CDSuyLLv.js`, which contains the configured URL and new-tab protections. The matching SpendWise form opened in fresh Chrome with a Submit button. No response sent. Confirm the signed-in Settings link and receipt of a test response on beta. |
 | PWA | Local production build served the offline shell and recovered to login. Prior desktop Chrome install results are not beta evidence. Test installation, authenticated offline behavior and updates on the intended devices. |
 
-## Invitation design - review before implementation
+## Invitation design - verify before launch
 
-**Proposal only:** use Supabase Auth's [Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
+Phase 9.3.1 uses Supabase Auth's [Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
 with a small private email allowlist in the beta database. This keeps the
 existing signup and password flow. A private URL or frontend check alone
 does not prevent public registration.
@@ -26,7 +26,7 @@ does not prevent public registration.
    connected. Enable only email/password, require email confirmation and
    disable anonymous registration and unused providers.
 2. The owner maintains 5-10 exact addresses through the beta dashboard only.
-   Store trimmed, lowercased addresses in a non-exposed schema, not in Git,
+   Store trimmed, lowercased addresses in the access-restricted `public.beta_invitations` table, not in Git,
    Pages variables or frontend code. No domain wildcards, alias stripping or
    client read/write access. Limit hook execution and lookup access to the
    Auth service, not anonymous or signed-in app clients.
@@ -49,10 +49,10 @@ Manual steps after owner approval. Never reuse staging or production projects,
 accounts, keys or data. Replace all example hosts with the assigned values.
 
 1. Prepare a new empty Supabase beta project. Record its reference, region,
-   backup plan and API limits. Review and apply the four [migrations](../supabase/migrations/)
+   backup plan and API limits. Review and apply the five [migrations](../supabase/migrations/)
    in timestamp order once, using one method. Verify migration history, owner
    foreign keys, RLS, grants and RPCs. Do not replay scripts on a conflict.
-   The proposed invite hook is **not** in these migrations.
+   The fifth migration defines the hook but does **not** activate it.
 2. Use a separate Cloudflare Pages project, e.g. `spendwise-beta`, with a
    reviewed beta branch, previews and automatic publishing disabled. Use
    repository root, Node `22.22.3`, `npm run build`, output `dist`. Before a

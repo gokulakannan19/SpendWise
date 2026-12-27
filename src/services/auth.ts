@@ -31,7 +31,16 @@ export async function submitAuth(page: AuthPage, form: FormData) {
         password,
         options: { emailRedirectTo: `${origin}/login` },
       })
-      if (error) return { error: error.message }
+      if (error) {
+        if (error.status === 429 || error.code === 'weak_password' ||
+            error.code === 'email_address_invalid' || error.code === 'captcha_failed') {
+          return { error: error.message }
+        }
+        if (!error.status || error.status >= 500) {
+          return { error: 'Unable to complete registration. Please try again later.' }
+        }
+        return { error: 'Registration is currently limited to invited beta users.' }
+      }
       return {
         message: data.session
           ? 'Account created.'
