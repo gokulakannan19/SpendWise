@@ -99,6 +99,7 @@ Do not mix this manual method with CLI pushes.
 1. [Base tables, constraints and ownership policies](../supabase/migrations/20261225000000_create_spendwise_tables.sql)
 2. [Savings ledger, grants and balance trigger](../supabase/migrations/20261225010000_create_savings_contributions.sql)
 3. [Manual recording RPC and schedule guard](../supabase/migrations/20261225020000_record_recurring_transaction.sql)
+4. [Authenticated account deletion](../supabase/migrations/20261226000000_delete_my_account.sql)
 
 Inspect Dashboard policies and grants against these migrations:
 
@@ -109,6 +110,10 @@ Inspect Dashboard policies and grants against these migrations:
   inserts only. The balance trigger function is not client-callable.
 - `record_recurring_transaction` is executable by `authenticated`, not anonymous
   users. Confirm the Data API exposes it.
+- `delete_my_account` accepts only confirmation, not a target ID. Confirm
+  anonymous execution is denied and all six owner foreign keys cascade on
+  Auth deletion. Follow the [privacy checks](../README.md#privacy-and-account-controls)
+  only with disposable accounts in an isolated project.
 
 Administrator visibility or the local SQL suite is **not** evidence of hosted
 authorization. Complete the following real-session checks.

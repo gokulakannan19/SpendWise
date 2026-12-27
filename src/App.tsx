@@ -10,6 +10,8 @@ import { supabase } from './services/supabase'
 const Dashboard = lazy(() => import('./Dashboard'))
 const UpdateNotice = lazy(() => import('./components/UpdateNotice'))
 const Settings = lazy(() => import('./pages/Settings'))
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
+const AccountSettings = lazy(() => import('./components/AccountSettings'))
 const Transactions = lazy(() => import('./pages/Transactions'))
 const Budgets = lazy(() => import('./pages/Budgets'))
 const Analytics = lazy(() => import('./pages/Analytics'))
@@ -32,6 +34,7 @@ export default function App() {
   const signedIn = Boolean(userId)
   const isDashboard = useMatch('/')
   const isReset = useMatch('/reset-password')
+  const isPrivacy = useMatch('/privacy')
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -112,7 +115,11 @@ export default function App() {
           <UpdateNotice online={online} />
         </Suspense>
         {!online && !signedIn && <OfflineBanner />}
-        {userId === undefined && sessionError && online ? (
+        {isPrivacy ? (
+          <Suspense fallback={<p role="status">Loading privacy policy...</p>}>
+            <PrivacyPolicy signedIn={signedIn} themeToggle={themeToggle} />
+          </Suspense>
+        ) : userId === undefined && sessionError && online ? (
           <p role="alert" className="p-6 text-center">
             Could not restore your session. Check your connection.{' '}
             <button className="cursor-pointer underline" onClick={() => setRetry(retry + 1)}>
@@ -278,6 +285,9 @@ function PrivateLayout({ userId, themeToggle }: { userId: string; themeToggle: R
               element={
                 <>
                   <h1 className="text-2xl font-bold">Settings</h1>
+                  <Suspense fallback={<p role="status">Loading account settings...</p>}>
+                    <AccountSettings userId={userId} />
+                  </Suspense>
                   {online && !categoriesReady && !setupError && <p role="status">Setting up categories...</p>}
                   {categoriesReady && (
                     <Suspense fallback={<p role="status">Loading categories...</p>}>

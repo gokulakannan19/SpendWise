@@ -334,6 +334,61 @@ begin
   if exists (select from public.savings_contributions) then
     raise exception 'Deleting a goal left orphan contributions';
   end if;
+  insert into public.categories (user_id, name, type) values (user_a, 'Keep', 'income');
+end;
+$$;
+
+reset role;
+insert into auth.sessions (id, user_id)
+values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+
+set local role authenticated;
+do $$
+declare
+  claims jsonb := '{"session_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}';
+  seconds bigint := floor(extract(epoch from statement_timestamp()));
+begin
+  perform set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
+  perform set_config('request.jwt.claims', (claims || jsonb_build_object('amr', jsonb_build_array(
+    jsonb_build_object('method', 'password', 'timestamp', seconds - 301)
+  )))::text, true);
+  begin
+    perform public.delete_my_account('DELETE');
+    raise exception 'Accepted stale login';
+  exception when sqlstate 'PT401' then null;
+  end;
+
+  perform set_config('request.jwt.claims', (claims || jsonb_build_object('amr', jsonb_build_array(
+    jsonb_build_object('method', 'password', 'timestamp', seconds)
+  )))::text, true);
+  begin
+    perform public.delete_my_account(null);
+    raise exception 'Accepted missing confirmation';
+  exception when invalid_parameter_value then null;
+  end;
+  if public.delete_my_account('DELETE') is not true then
+    raise exception 'Did not confirm successful deletion';
+  end if;
+end;
+$$;
+
+reset role;
+do $$
+declare
+  table_name text;
+  remaining integer;
+begin
+  if exists (select from auth.users where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+    or not exists (select from public.categories where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+    or has_function_privilege('anon', 'public.delete_my_account(text)', 'execute') then
+    raise exception 'Account deletion or access control failed';
+  end if;
+  foreach table_name in array array['categories', 'transactions', 'budgets', 'recurring_transactions',
+                                    'savings_goals', 'savings_contributions'] loop
+    execute format('select count(*) from public.%I where user_id = $1', table_name)
+      into remaining using 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid;
+    if remaining <> 0 then raise exception 'Deletion left records in %', table_name; end if;
+  end loop;
 end;
 $$;
 
