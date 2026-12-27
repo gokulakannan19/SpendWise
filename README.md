@@ -133,6 +133,20 @@ applying all migrations. It creates two temporary users, switches to the
 back. Success means the script finishes without an exception. A plain query
 as `postgres` does not test RLS because the role can bypass it.
 
+## Feedback (optional)
+
+In Microsoft Forms, choose **Collect responses** and copy the HTTPS response
+link, not the edit link. Allow your beta testers to respond and avoid recording
+names or requesting personal or financial details. Use the same link for
+everyone, without prefilled answers, user identifiers or access tokens.
+
+Set `VITE_FEEDBACK_FORM_URL` in `.env.local` to that link and restart Vite.
+For hosted builds, set it before building. Supported hosts are `forms.office.com`,
+`forms.cloud.microsoft`, `forms.microsoft.com` and `forms.office365.com`.
+**Settings > Send Feedback** opens the configured link in a new tab without
+adding app data or sending a referrer. Leave it blank to show an unavailable
+message instead.
+
 ## Privacy and account controls
 
 The public `/privacy` page is linked from signup and Settings. Before inviting
