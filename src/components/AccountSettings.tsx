@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { deleteMyAccount, exportMyData } from '../services/account'
 import { useOnlineStatus } from '../useOnlineStatus'
 
+const feedbackUrl = import.meta.env.VITE_FEEDBACK_FORM_URL?.trim() ?? ''
+const microsoftFormsLink = /^https:\/\/forms\.(office\.com|cloud\.microsoft|microsoft\.com|office365\.com)\/\S+$/i
+
 export default function AccountSettings({ userId }: { userId: string }) {
   const online = useOnlineStatus()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -78,6 +81,25 @@ export default function AccountSettings({ userId }: { userId: string }) {
         </button>
       </div>
       {exportError && <p role="alert" className="text-rose-700 dark:text-rose-300">{exportError}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Found a bug or have an idea? Help us improve SpendWise.
+        </p>
+        {microsoftFormsLink.test(feedbackUrl) ? (
+          <a
+            href={feedbackUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-xl bg-violet-600 px-4 py-3 font-medium text-white hover:bg-violet-700"
+          >
+            Send Feedback<span className="sr-only"> (opens Microsoft Forms in a new tab)</span>
+          </a>
+        ) : (
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            The feedback form is currently unavailable. Please check back later.
+          </p>
+        )}
+      </div>
       <dialog
         ref={dialog}
         aria-labelledby="delete-title"

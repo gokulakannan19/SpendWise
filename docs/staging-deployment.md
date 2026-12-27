@@ -30,8 +30,8 @@ environment, not in a production application's settings or shared previews:
 | --- | --- |
 | `VITE_SUPABASE_URL` | Connect: `https://<staging-ref>.supabase.co` |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Settings > API Keys: publishable key beginning `sb_publishable_` |
+| `VITE_FEEDBACK_FORM_URL` | Optional public [Microsoft Forms response link](../README.md#feedback-optional); leave blank to disable feedback |
 
-These are the only two app variables read by the [client](../src/services/supabase.ts).
 Treat every `VITE_` value as public. Never supply private keys, service-role
 credentials, database passwords or user tokens to Pages. Do not upload local
 environment files. Keep `.env.local` ignored; only [.env.example](../.env.example)
