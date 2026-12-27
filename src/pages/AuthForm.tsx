@@ -108,6 +108,11 @@ export default function AuthForm({ page, recoveryReady }: AuthFormProps) {
           {busy ? 'Please wait...' : forgot ? 'Send reset link' : titles[page]}
         </button>
       </form>
+      {page === 'signup' && (
+        <p className="text-sm">
+          Learn how SpendWise uses your data in the <Link to="/privacy">Privacy Policy</Link>.
+        </p>
+      )}
       {page === 'login' ? (
         <div className="flex flex-wrap justify-between gap-3">
           <Link to="/forgot-password">Forgot password?</Link>
